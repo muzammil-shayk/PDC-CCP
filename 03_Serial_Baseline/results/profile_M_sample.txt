@@ -1,0 +1,68 @@
+# macOS 'sample serial 4' started while tier M runs were looping. It attached to ONE serial
+# process part-way through and recorded its last ~0.5 s (496 samples, 1 ms apart) until it exited,
+# so the window holds the whole ~45 ms output phase but only part of the stencil phase.
+# Trimmed to the call graph and the top-of-stack summary; addresses and paths removed.
+Call graph:
+    496 Thread_483123   DispatchQueue_1: com.apple.main-thread  (serial)
+      496 start  (in dyld) + 6652
+        455 main  (in serial) + 312
+        + 435 step  (in serial) + 728,700,...
+        + 18 run_forecast  (in serial) + 324
+        + ! 18 district_stats  (in serial) + 600,644,...
+        + 2 run_forecast  (in serial) + 348
+        +   2 top_hotspots  (in serial) + 92,124
+        40 main  (in serial) + 1200
+        + 40 fprintf  (in libsystem_c.dylib) + 68
+        +   30 vfprintf_l  (in libsystem_c.dylib) + 144
+        +   ! 12 __vfprintf  (in libsystem_c.dylib) + 4056
+        +   ! : 6 __dtoa  (in libsystem_c.dylib) + 764
+        +   ! : | 6 __dtoa  (in libsystem_c.dylib) + 1352,2968
+        +   ! : 4 __dtoa  (in libsystem_c.dylib) + 224
+        +   ! : | 2 __d2b_D2A  (in libsystem_c.dylib) + 108
+        +   ! : | + 2 __lo0bits_D2A  (in libsystem_c.dylib) + 12,156
+        +   ! : | 1 __d2b_D2A  (in libsystem_c.dylib) + 168
+        +   ! : | 1 __dtoa  (in libsystem_c.dylib) + 460
+        +   ! : 1 __d2b_D2A  (in libsystem_c.dylib) + 264
+        +   ! : 1 __vfprintf  (in libsystem_c.dylib) + 4056
+        +   ! :   1 __dtoa  (in libsystem_c.dylib) + 48
+        +   ! 8 __vfprintf  (in libsystem_c.dylib) + 328,548,...
+        +   ! 5 __vfprintf  (in libsystem_c.dylib) + 7748
+        +   ! : 3 __sfvwrite  (in libsystem_c.dylib) + 232
+        +   ! : | 3 __sflush  (in libsystem_c.dylib) + 232
+        +   ! : |   3 _swrite  (in libsystem_c.dylib) + 108
+        +   ! : |     3 __swrite  (in libsystem_c.dylib) + 24
+        +   ! : |       3 __write_nocancel  (in libsystem_kernel.dylib) + 8
+        +   ! : 1 __sfvwrite  (in libsystem_c.dylib) + 400
+        +   ! : | 1 _platform_memmove  (in libsystem_platform.dylib) + 428
+        +   ! : 1 __sfvwrite  (in libsystem_c.dylib) + 936
+        +   ! 2 __Bfree_D2A  (in libsystem_c.dylib) + 112
+        +   ! 2 __vfprintf  (in libsystem_c.dylib) + 5316
+        +   ! : 2 _platform_strlen  (in libsystem_platform.dylib) + 24
+        +   ! 1 ???  (in <unknown binary>)
+        +   4 vfprintf_l  (in libsystem_c.dylib) + 116
+        +   ! 1 ???  (in <unknown binary>)
+        +   ! 1 ???  (in <unknown binary>)
+        +   ! 1 flockfile  (in libsystem_c.dylib) + 24
+        +   ! : 1 __error  (in libsystem_kernel.dylib) + 4
+        +   ! 1 flockfile  (in libsystem_c.dylib) + 40
+        +   !   1 _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 96
+        +   4 vfprintf_l  (in libsystem_c.dylib) + 156
+        +   ! 3 funlockfile  (in libsystem_c.dylib) + 40
+        +   ! : 2 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 0
+        +   ! : 1 _pthread_mutex_firstfit_unlock_slow  (in libsystem_pthread.dylib) + 68
+        +   ! 1 ???  (in <unknown binary>)
+        +   1 __v2printf  (in libsystem_c.dylib) + 412
+        +   1 __xvprintf  (in libsystem_c.dylib) + 416
+        1 main  (in serial) + 1004
+          1 fprintf  (in libsystem_c.dylib) + 68
+            1 vfprintf_l  (in libsystem_c.dylib) + 144
+              1 __vfprintf  (in libsystem_c.dylib) + 7748
+                1 __vfprintf  (in libsystem_c.dylib) + 7748
+                  1 __sfvwrite  (in libsystem_c.dylib) + 104
+
+Sort by top of stack, same collapsed (when >= 5):
+        step  (in serial)        435
+        district_stats  (in serial)        18
+        __dtoa  (in libsystem_c.dylib)        8
+        __vfprintf  (in libsystem_c.dylib)        8
+

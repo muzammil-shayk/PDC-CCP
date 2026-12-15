@@ -1,0 +1,19 @@
+# Build output and generated data (re-create with 03_Serial_Baseline/run.sh)
+03_Serial_Baseline/bin/
+03_Serial_Baseline/data/
+03_Serial_Baseline/out/
+*.o
+*.dSYM/
+__pycache__/
+.venv/
+venv/
+docs/build/
+
+# Local notes for the AI assistant, not part of the submission
+CLAUDE.md
+
+# Private study material (the repository is public)
+VIVA_NOTES.md
+SmogCast_Phase1_Study_Guide.docx
+
+.DS_Store
