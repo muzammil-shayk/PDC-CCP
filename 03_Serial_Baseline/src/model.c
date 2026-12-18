@@ -1,4 +1,4 @@
-/* model.c - grid storage, time-step rule, boundary and the stencil update. */
+/* model.c - grid storage, time-step rule, halo fill and the stencil update. */
 #include <math.h>
 #include <stdlib.h>
 #include "smogcast.h"
@@ -18,38 +18,40 @@ void grid_fill(Grid *g, double value)
     for (size_t k = 0; k < n; k++) g->v[k] = value;
 }
 
-void apply_boundary(Grid *c, double background, const double *east)
+void halo_from_edges(Grid *c)
 {
     int nx = c->nx, ny = c->ny;
-    for (int j = 0; j <= nx + 1; j++) {
-        AT(c, 0, j) = background;          /* south */
-        AT(c, ny + 1, j) = background;     /* north */
+    for (int j = 1; j <= nx; j++) {
+        AT(c, 0, j) = AT(c, 1, j);
+        AT(c, ny + 1, j) = AT(c, ny, j);
     }
-    for (int i = 1; i <= ny; i++) {
-        AT(c, i, 0) = background;          /* west */
-        AT(c, i, nx + 1) = east[i - 1];    /* east: crop-burning inflow */
+    for (int i = 0; i <= ny + 1; i++) {        /* includes the corners */
+        int k = i < 1 ? 1 : (i > ny ? ny : i);
+        AT(c, i, 0) = AT(c, k, 1);
+        AT(c, i, nx + 1) = AT(c, k, nx);
     }
 }
 
-void step(const Grid *cur, Grid *next, const double *S, double u, double v,
+void step(const Grid *cur, Grid *next, const double *S, const double *u, const double *v,
           double K, double lambda, double dx, double dt)
 {
     int nx = cur->nx, ny = cur->ny;
     double kd = K / (dx * dx);
     for (int i = 1; i <= ny; i++) {
         for (int j = 1; j <= nx; j++) {
+            size_t k = (size_t)(i - 1) * (size_t)nx + (size_t)(j - 1);
             double c = AT(cur, i, j);
-            double west = AT(cur, i, j - 1), east = AT(cur, i, j + 1);
-            double south = AT(cur, i - 1, j), north = AT(cur, i + 1, j);
+            double left = AT(cur, i, j - 1), right = AT(cur, i, j + 1);
+            double below = AT(cur, i - 1, j), above = AT(cur, i + 1, j);
 
-            double diffusion = kd * (west + east + south + north - 4.0 * c);
+            double diffusion = kd * (left + right + below + above - 4.0 * c);
 
-            /* First-order upwind: take the difference on the side the wind comes from. */
-            double ax = (u > 0) ? u * (c - west) / dx : u * (east - c) / dx;
-            double ay = (v > 0) ? v * (c - south) / dx : v * (north - c) / dx;
+            /* First-order upwind with this cell's wind: take the difference on the
+             * side the wind comes from. */
+            double ax = (u[k] > 0) ? u[k] * (c - left) / dx : u[k] * (right - c) / dx;
+            double ay = (v[k] > 0) ? v[k] * (c - below) / dx : v[k] * (above - c) / dx;
 
-            double s = S[(size_t)(i - 1) * (size_t)nx + (size_t)(j - 1)];
-            AT(next, i, j) = c + dt * (diffusion - (ax + ay) - lambda * c + s);
+            AT(next, i, j) = c + dt * (diffusion - (ax + ay) - lambda * c + S[k]);
         }
     }
 }

@@ -1,0 +1,38 @@
+Mutation check, run 2026-12-18 19:11: 30 single-line changes to src/, one at a time, each built
+into a fresh copy of src/ + tests/ and tested with make test. Each line: the change, the test summary
+line, and the test_smogcast.c lines whose checks failed. Every change must make at least one check fail.
+(The script that applied the changes is a throw-away helper and is not in the repository.)
+
+uniform field guard            294 checks, 81 failures      lines [106, 223, 240, 699, 700, 704]
+next halo written              294 checks, 4 failures       lines [259]
+cur written                    294 checks, 22 failures      lines [106, 108, 110, 112, 128, 157, 176, 188, 223, 255, 736, 737, 740, 741, 799, 801, 802, 812, 814, 815]
+stability rule 3x              294 checks, 28 failures      lines [28, 29, 30, 31, 44, 45, 46, 56, 300, 301, 733, 735, 736, 737, 739, 740, 741, 800, 801, 802, 812, 814, 815]
+fixed boundary refreshed       294 checks, 9 failures       lines [736, 737, 739, 740, 741, 799, 800, 801, 803]
+zero gradient not refreshed    294 checks, 3 failures       lines [812, 813, 814]
+next halo not initialised      294 checks, 48 failures      lines [699, 700, 704, 733, 734, 735, 736, 737, 739, 740, 741, 799, 800, 801, 803]
+hour slice ignored             294 checks, 6 failures       lines [736, 737, 739, 740, 741, 763]
+initial order                  294 checks, 1 failures       lines [499]
+initial negative               294 checks, 1 failures       lines [501]
+forcing hour order             294 checks, 1 failures       lines [552]
+forcing row order              294 checks, 1 failures       lines [551]
+emission negative              294 checks, 1 failures       lines [553]
+u range                        294 checks, 1 failures       lines [555]
+v range                        294 checks, 1 failures       lines [556]
+temperature range              294 checks, 1 failures       lines [557]
+humidity high                  294 checks, 1 failures       lines [558]
+humidity low                   294 checks, 1 failures       lines [559]
+header                         294 checks, 1 failures       lines [495]
+long row                       294 checks, 3 failures       lines [502, 505, 561]
+missing rows                   294 checks, 4 failures       lines [497, 562, 651, 654]
+NaN                            294 checks, 1 failures       lines [554]
+short row                      294 checks, 1 failures       lines [504]
+per-hour emission              294 checks, 4 failures       lines [538, 539, 541, 637]
+abs wind max                   294 checks, 1 failures       lines [639]
+unknown boundary               294 checks, 1 failures       lines [603]
+district blocks range          294 checks, 1 failures       lines [605]
+ndist                          crash rc=-6                  lines []
+population                     294 checks, 1 failures       lines [640]
+district bands transposed      294 checks, 7 failures       lines [432, 641]
+
+"ndist" made the test program abort (signal 6, an out-of-range district index), which make test reports as a
+failure. Result: 30 of 30 changes were caught by the tests.

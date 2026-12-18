@@ -1,0 +1,19 @@
+Machine state and compiler facts for 04_Baseline_Performance, recorded 2026-12-18 19:10.
+These were recorded during the re-runs of this date (results/layout_L_oneblock.txt,
+results/stencil_sweep_511_513.csv, results/generator_times.txt), not during the 10-run baselines.
+
+== Power source (pmset -g batt; serial number line removed) ==
+Now drawing from 'Battery Power'
+ -InternalBattery-0	75%; discharging; 7:51 remaining present: true
+
+== Load average (uptime) at the start ==
+2.26 1.99 2.06
+
+== Timer resolution: clock_getres(CLOCK_MONOTONIC) ==
+1000 ns
+
+== Vectorisation report: cc -O2 -std=c11 -Rpass=loop-vectorize -c src/model.c ==
+Apple clang version 16.0.0 (clang-1600.0.26.3)
+src/model.c:18:5: remark: vectorized loop (vectorization width: 2, interleaved count: 4) [-Rpass=loop-vectorize]
+src/model.c:24:5: remark: vectorized loop (vectorization width: 2, interleaved count: 2) [-Rpass=loop-vectorize]
+src/model.c:41:9: remark: vectorized loop (vectorization width: 2, interleaved count: 1) [-Rpass=loop-vectorize]

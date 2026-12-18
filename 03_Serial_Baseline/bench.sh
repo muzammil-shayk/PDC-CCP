@@ -1,7 +1,8 @@
 #!/bin/sh
 # bench.sh - time the serial baseline several times on one tier.
 #   ./bench.sh S 10     -> 10 runs of tier S, results in results/timings_S.csv
-# Run ./run.sh (or bin/gen_data) first so the inputs exist. Close other programs first.
+# Run ./run.sh first so the inputs exist (tier L: python3 dataset/make_dataset.py 512 512 data/L).
+# Close other programs first.
 # Every run is kept in the CSV, including the first (cold) one; we report both the
 # minimum (the course rubric) and the average (the course guideline).
 set -e

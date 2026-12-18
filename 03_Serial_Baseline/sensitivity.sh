@@ -1,52 +1,41 @@
 #!/bin/sh
-# sensitivity.sh - how much do our assumptions change the answer? (tier S, cheap)
+# sensitivity.sh - how much do our assumptions change the answer? (tiers S and M, cheap)
 # Runs the serial program with one setting changed at a time and records, per run:
-#   peak_mean_all   highest hourly mean over the whole area (ug/m^3)
-#   peak_mean_d1    highest hourly mean of district 1, the most polluted one
-#   dh_above_150    district-hours with a district mean above 150 (school-closure proxy)
-# Also runs all 32 wind members and writes, per district-hour, the share of members
-# whose district mean is above 150 (results/exceedance_S.csv), for 16 and 32 members.
-# Needs bin/ and data/S (run ./run.sh first).
+#   mean_h48         whole-area mean at hour 48 (ug/m^3)
+#   peak_mean        highest hourly whole-area mean over hours 1..48
+#   peak_cell        highest single cell over hours 1..48
+#   peak_district    highest hourly district mean (any district, any hour)
+#   dh_above_150     district-hours with a district mean above 150 (school-closure proxy)
+#   ch_above_150     cell-hours above 150 (sum over hours of the whole-area count)
+#   max_diff_vs_base largest |difference| of the final field from the base run (fixed
+#                    boundary, 1-day lifetime), over all cells
+# Needs bin/ and data/S, data/M (run ./run.sh first).
 set -e
 cd "$(dirname "$0")"
 mkdir -p results out/sens
-csv=results/sensitivity_S.csv
-echo "setting,value,peak_mean_all,peak_mean_d1,dh_above_150" > "$csv"
+csv=results/sensitivity.csv
+echo "tier,setting,value,mean_h48,peak_mean,peak_cell,peak_district,dh_above_150,ch_above_150,max_diff_vs_base" > "$csv"
 
-one_run() {   # $1 = name, $2 = value, $3 = sed expression applied to the base config
-    sed -e "$3" -e "s|^out_dir .*|out_dir = out/sens/$1_$2|" config/tier_S.cfg > out/sens/run.cfg
+one_run() {   # $1 = tier, $2 = name, $3 = value, $4 = sed expression applied to the base config
+    dir="out/sens/$1_$2_$3"
+    sed -e "$4" -e "s|^out_dir .*|out_dir = $dir|" "config/tier_$1.cfg" > out/sens/run.cfg
     ./bin/serial out/sens/run.cfg > /dev/null
-    awk -F, -v n="$1" -v v="$2" 'NR > 1 {
-        if ($2 == "all" && $3 > pa) pa = $3
-        if ($2 == "1" && $3 > p1) p1 = $3
-        if ($2 != "all" && $3 > 150) dh++ }
-        END { printf "%s,%s,%.3f,%.3f,%d\n", n, v, pa, p1, dh }' \
-        "out/sens/$1_$2/hourly_stats.csv" >> "$csv"
+    diff=$(paste -d, "out/sens/$1_base_base/final_field.csv" "$dir/final_field.csv" | awk -F, '{
+        n = NF / 2
+        for (k = 1; k <= n; k++) { d = $k - $(k + n); if (d < 0) d = -d; if (d > m) m = d } }
+        END { printf "%.6f", m }')
+    awk -F, -v t="$1" -v n="$2" -v v="$3" -v d="$diff" 'NR > 1 {
+        if ($2 == "all") { if ($3 > pm) pm = $3; if ($4 > pc) pc = $4; if ($1 == 48) m48 = $3; ch += $7 }
+        else { if ($3 > pd) pd = $3; if ($3 > 150) dh++ } }
+        END { printf "%s,%s,%s,%.3f,%.3f,%.3f,%.3f,%d,%d,%s\n", t, n, v, m48, pm, pc, pd, dh, ch, d }' \
+        "$dir/hourly_stats.csv" >> "$csv"
 }
 
-for l in 0 5.787037e-6 1.1574074e-5 2.3148148e-5; do     # no decay, 2 days, 1 day, 12 h
-    one_run lambda "$l" "s|^lambda .*|lambda = $l|"
+for tier in S M; do
+    one_run "$tier" base base "s|^boundary .*|boundary = fixed|"   # the configs' own settings
+    one_run "$tier" boundary zero_gradient "s|^boundary .*|boundary = zero_gradient|"
+    for l in 0 5.787037e-6 1.1574074e-5 2.3148148e-5; do     # no decay, 2 days, 1 day, 12 h
+        one_run "$tier" lambda "$l" "s|^lambda .*|lambda = $l|"
+    done
 done
-for b in 40 60 80; do
-    one_run background "$b" "s|^background .*|background = $b|"
-done
-m=0
-while [ $m -lt 32 ]; do
-    one_run member "$m" "s|^member .*|member = $m|"
-    m=$((m + 1))
-done
-
-# Exceedance probability of "district mean > 150" per district-hour, 16 vs 32 members.
-awk -F, 'FNR > 1 && $2 != "all" {
-        key = $1 "," $2
-        m = FILENAME; sub(/.*member_/, "", m); sub(/\/.*/, "", m)
-        if ($3 > 150) { n32[key]++; if (m + 0 < 16) n16[key]++ }
-        keys[key] = 1 }
-    END { print "hour,district,p16,p32"
-          for (k in keys) printf "%s,%.4f,%.4f\n", k, n16[k] / 16, n32[k] / 32 }' \
-    out/sens/member_*/hourly_stats.csv | sort -t, -k1,1n -k2,2n > results/exceedance_S.csv
 cat "$csv"
-awk -F, 'NR > 1 { d = $3 - $4; if (d < 0) d = -d; if (d > md) md = d
-                  if ($3 > 0 || $4 > 0) nz++ }
-         END { printf "district-hours with any exceedance: %d; largest |p16 - p32|: %.4f\n", nz, md }' \
-    results/exceedance_S.csv

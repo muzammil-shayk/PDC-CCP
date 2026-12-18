@@ -24,7 +24,7 @@ int main(int argc, char **argv)
     if (load_config(argv[1], &cfg) != 0) return 1;
     Inputs in;
     if (load_inputs(&cfg, &in) != 0) {
-        fprintf(stderr, "could not load inputs from %s (run bin/gen_data first)\n", cfg.data_dir);
+        fprintf(stderr, "could not load inputs from %s (see README: dataset/make_dataset.py)\n", cfg.data_dir);
         return 1;
     }
     double t_loaded = now_seconds();
@@ -81,7 +81,7 @@ int main(int argc, char **argv)
     double t_end = now_seconds();
 
     /* 4. Summary (also printed to the screen). */
-    int nph = steps_per_hour(cfg.dx, cfg.K, cfg.umax, cfg.vmax);
+    int nph = steps_per_hour(cfg.dx, cfg.K, in.umax, in.vmax);
     long steps = (long)nph * cfg.hours;
     double updates = (double)steps * cfg.nx * cfg.ny;
     char text[2048];
@@ -89,7 +89,8 @@ int main(int argc, char **argv)
         "tier                 %s\n"
         "grid                 %d x %d cells, dx = %g m\n"
         "time step            %.4f s (%d steps per hour, %ld steps in %d h)\n"
-        "ensemble member      %d of %d\n"
+        "boundary             %s\n"
+        "largest |u|, |v|     %.3f, %.3f m/s (from the data, used for the time step)\n"
         "cell updates         %.4e\n"
         "final field          min %.6f  max %.6f  mean %.6f  sum %.10e\n"
         "time load inputs     %.6f s\n"
@@ -98,7 +99,8 @@ int main(int argc, char **argv)
         "time write outputs   %.6f s\n"
         "time total           %.6f s\n",
         cfg.tier, cfg.nx, cfg.ny, cfg.dx, 3600.0 / nph, nph, steps, cfg.hours,
-        cfg.member, cfg.members, updates,
+        cfg.boundary == BOUNDARY_FIXED ? "fixed (initial edge values)" : "zero gradient",
+        in.umax, in.vmax, updates,
         lo, hi, sum / ((double)cfg.nx * cfg.ny), sum,
         t_loaded - t_start, sec[0], 1e9 * sec[0] / updates, sec[1], t_end - t_run,
         t_end - t_start);

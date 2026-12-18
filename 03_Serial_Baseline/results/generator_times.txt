@@ -1,0 +1,6 @@
+Dataset generator times, measured 2026-12-18 19:09 (Apple M2, Battery Power)
+Python 3.14.2, command: python3 dataset/make_dataset.py N N data/<tier>
+Wall-clock seconds from /usr/bin/time -p (real), then the size of the forcing file.
+S 64x64  real 0.78 s  hourly_forcing.csv 7570940 bytes (7.5 MB)
+M 256x256  real 12.33 s  hourly_forcing.csv 125632161 bytes (125.6 MB)
+L 512x512  real 50.32 s  hourly_forcing.csv 507919596 bytes (507.9 MB)

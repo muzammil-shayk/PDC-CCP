@@ -1,11 +1,12 @@
 tier                 M
-grid                 480 x 480 cells, dx = 250 m
-time step            33.0275 s (109 steps per hour, 5232 steps in 48 h)
-ensemble member      0 of 32
-cell updates         1.2055e+09
-final field          min 30.626370  max 280.156279  mean 78.999768  sum 1.8201546648e+07
-time load inputs     0.012572 s
-time stencil steps   1.077791 s  (0.894 ns per cell update)
-time hourly stats    0.049680 s
-time write outputs   0.049978 s
-time total           1.190360 s
+grid                 256 x 256 cells, dx = 468.75 m
+time step            73.4694 s (49 steps per hour, 2352 steps in 48 h)
+boundary             fixed (initial edge values)
+largest |u|, |v|     3.399, 1.800 m/s (from the data, used for the time step)
+cell updates         1.5414e+08
+final field          min 28.498658  max 53.798351  mean 39.922718  sum 2.6163752192e+06
+time load inputs     0.477607 s
+time stencil steps   0.144581 s  (0.938 ns per cell update)
+time hourly stats    0.013306 s
+time write outputs   0.010890 s
+time total           0.646459 s

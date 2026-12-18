@@ -9,11 +9,11 @@ Phase 1 is the analysis and a correct, measured **serial** program. OpenMP, MPI 
 
 | Path | Contents |
 |---|---|
-| `01_Problem_Analysis.pdf` | problem, stakeholders, requirements, conflicts, acceptance criteria, assumptions, open questions with sensitivity tests |
-| `02_Decomposition_Design.pdf` | dependency analysis, double buffering, halo width, reductions, partition diagram, Foster's four steps, OpenMP/MPI/CUDA plans, rejected alternatives |
-| `03_Serial_Baseline/` | the serial C program, tests, configuration, our synthetic data generator, sample output, scripts |
-| `04_Baseline_Performance.pdf` | platform, timing method, timings (minimum and average), profile, performance model, Amdahl bound, predicted speedups |
-| `Contribution_Log.pdf` | blank template; the group fills it in |
+| `01_Problem_Analysis.pdf` | problem, dataset, stakeholders, requirements, conflicts, acceptance criteria, assumptions, open questions with sensitivity tests |
+| `02_Decomposition_Design.pdf` | dependency analysis, double buffering, halo width, reductions, partition diagram, Foster's four steps, OpenMP/MPI/CUDA plans, parallel input reading, rejected alternatives |
+| `03_Serial_Baseline/` | the serial C program, tests, configuration, the instructor's dataset generator, sample output, scripts |
+| `04_Baseline_Performance.pdf` | platform, timing method, timings (minimum and average), profile, a memory-layout finding, performance model, Amdahl bound, predicted speedups |
+| `Contribution_Log.pdf` | blank template; the group fills it in (see section 7) |
 | `docs/` | markdown sources of the PDFs and the scripts that build them |
 
 Inside `03_Serial_Baseline/`:
@@ -21,32 +21,36 @@ Inside `03_Serial_Baseline/`:
 | Path | Contents |
 |---|---|
 | `src/smogcast.h` | shared types and function declarations |
-| `src/model.c` | grid storage, time-step rule, boundary fill, the stencil `step()` |
-| `src/stats.c` | hourly district statistics and top-20 hotspots |
+| `src/model.c` | grid storage, time-step rule, halo fill, the stencil `step()` |
+| `src/stats.c` | hourly district statistics, top-20 hotspots, the 3 x 3 district map |
 | `src/io.c` | configuration file and input CSV loading, with input checks |
-| `src/forecast.c` | the time loop: fill halo, step, swap, hourly reductions |
-| `src/generator.c`, `src/gen_data.c` | our synthetic input generator and its command-line program |
+| `src/forecast.c` | the time loop: (halo), step, swap, hourly reductions |
 | `src/serial.c` | the main program: load, run, write outputs and timings |
-| `tests/test_smogcast.c` | 230 checks, mostly hand-computed cases |
+| `dataset/generate_smogcast_dataset.py` | the instructor's generator, copied unchanged from the dataset guide (only a header comment added) |
+| `dataset/make_dataset.py` | runs that generator for another grid size without editing it |
+| `dataset/SHA256SUMS` | checksums of the tier S and M inputs our results used |
+| `dataset/test_make_dataset.py` | tests of the wrapper (same output as the original script at 64 x 64) |
+| `tests/test_smogcast.c` | 294 checks, mostly hand-computed cases |
 | `config/tier_S.cfg`, `tier_M.cfg` | the two Phase 1 tiers; `tier_L.cfg` is used only to test the performance model |
-| `run.sh` | build, test, generate inputs, run S and M, compare with `sample_output/` |
+| `run.sh` | build, test, make the dataset if missing, check its checksums, run S and M, compare with `sample_output/` |
 | `bench.sh`, `sensitivity.sh` | timing runs and assumption-sensitivity runs |
-| `sample_output/` | reference outputs of tiers S and M (member 0) |
-| `results/` | raw timing CSVs, profiler output, sensitivity results |
+| `tools/stencil_sweep.c` | the memory-layout experiment of `04_Baseline_Performance.pdf`, section 4 |
+| `sample_output/` | reference outputs of tiers S and M |
+| `results/` | raw timing CSVs, the tier L prediction, profiler output, sensitivity and layout results, generator times, machine state (`hardware.txt`), the mutation check |
 
 ## 2. Build and run
 
-Requirements: a C11 compiler (`cc`, `gcc` or `clang`), `make`, a POSIX shell. No libraries beyond the C standard library and `libm`.
+Requirements: a C11 compiler (`cc`, `gcc` or `clang`), `make`, a POSIX shell, and Python 3 (standard library only) for the dataset generator.
 
 ```
 cd 03_Serial_Baseline
-make                                  # builds bin/serial and bin/gen_data
-make test                             # runs the tests: expect "230 checks, 0 failures"
-./bin/gen_data config/tier_S.cfg      # writes the synthetic inputs to data/S
-./bin/serial config/tier_S.cfg        # runs 48 hours, writes out/S/ and prints a summary
+make                                            # builds bin/serial
+make test                                       # runs the tests: expect "294 checks, 0 failures"
+python3 dataset/make_dataset.py 64 64 data/S    # the instructor's dataset at 64 x 64
+./bin/serial config/tier_S.cfg                  # runs 48 hours, writes out/S/ and prints a summary
 ```
 
-Use `config/tier_M.cfg` for the 250 m tier (about 1.1 s on an Apple M2).
+For tier M use `python3 dataset/make_dataset.py 256 256 data/M` (about 12 s, 127 MB) and `config/tier_M.cfg` (about 0.65 s on an Apple M2).
 
 Outputs (in `out/<tier>/`):
 
@@ -54,22 +58,23 @@ Outputs (in `out/<tier>/`):
 |---|---|
 | `hourly_stats.csv` | for each hour 1..48 and each district 0..8 plus `all`: mean, max, population-weighted exposure, cell count, cells above 150 and above 250 µg/m³ |
 | `hotspots.csv` | for each hour the 20 highest cells: rank, row, column, x and y in km, value |
-| `final_field.csv` | the concentration field after 48 hours (ny rows of nx values, south row first) |
-| `summary.txt` | grid, time step, cell updates, field checksum and the timings of that run |
+| `final_field.csv` | the concentration field after 48 hours (ny rows of nx values, file row 0 first) |
+| `summary.txt` | grid, time step, wind maxima, cell updates, field checksum and the timings of that run |
 
 ## 3. Reproduce every reported result
 
 ```
 cd 03_Serial_Baseline
-./run.sh                 # clean build, tests, inputs, tiers S and M; checks the outputs
-                         # are byte-identical to sample_output/ (exit code 0 if so)
+./run.sh                 # clean build, tests, dataset (if missing) + checksum check, tiers S and M;
+                         # checks the outputs are byte-identical to sample_output/ (exit code 0 if so)
 ./bench.sh S 10          # 10 timed runs -> results/timings_S.csv, prints minimum and average
 ./bench.sh M 10
-./bin/gen_data config/tier_L.cfg && ./bench.sh L 3   # model check, about 2 minutes
-./sensitivity.sh         # results/sensitivity_S.csv and results/exceedance_S.csv
+python3 dataset/make_dataset.py 512 512 data/L && ./bench.sh L 10   # model check
+./sensitivity.sh         # results/sensitivity.csv
+make bin/stencil_sweep   # layout experiment, see 04_Baseline_Performance.pdf section 4
 ```
 
-To rebuild the PDFs (needs Python 3 with `reportlab`, `matplotlib` and `numpy`, and the macOS Arial and Menlo fonts). `figures.py` reads `data/S` and the timing results, so run `run.sh` first:
+To rebuild the PDFs (needs Python 3 with `reportlab`, `matplotlib` and `numpy`, and the macOS Arial and Menlo fonts). `figures.py` reads `data/S` and the results, so run `run.sh` first:
 
 ```
 (cd 03_Serial_Baseline && ./run.sh)
@@ -81,60 +86,67 @@ Timings depend on the machine and its load; the outputs do not (fixed seed, no `
 
 ## 4. The model in one paragraph
 
-Each cell holds a PM2.5 concentration C. Every time step, every cell is updated from its old value and its four side neighbours: `C_new = C + dt * [K * (up + down + left + right - 4C) / dx² - A - λC + S]`, where A is first-order upwind advection by the hourly wind (u, v), K = 50 m²/s, λ = 1/86,400 s⁻¹ and S the emission. The new values go to a second grid, and the two grids are swapped after each step. The time step is the largest `3600/n` (n whole) that satisfies `dt ≤ 0.9 / ((|u|max + |v|max)/dx + 4K/dx²)` with |u|, |v| ≤ 3 m/s. Every simulated hour the program computes the district statistics and the top-20 hotspots.
+Each cell holds a PM2.5 concentration C. Every time step, every cell is updated from its old value and its four side neighbours: `C_new = C + dt * [K * (up + down + left + right - 4C) / dx² - A - λC + S]`, where A is first-order upwind advection using that cell's wind (u, v) for the current hour, K = 50 m²/s, λ = 1/86,400 s⁻¹ and S the emission (the file's hourly value / 3600). The new values go to a second grid, and the two grids are swapped after each step. The time step is the largest `3600/n` (n whole) that satisfies `dt ≤ 0.9 / ((|u|max + |v|max)/dx + 4K/dx²)`, with the largest |u| and |v| found in the data. The halo around the grid keeps each edge cell's starting value (fixed boundary). Every simulated hour the program computes the district statistics and the top-20 hotspots.
 
 ## 5. Data statement
 
-- **The input data are synthetic and made by our own generator** (`src/generator.c`, seed 2026 in the config files). The course handout says the instructor supplies a generator and a reference output; we did not have them. The instructor said in class to use a supplied dataset if one is available and otherwise to create our own, so we did.
-- Our program **has not been checked against the instructor's reference test.** When the instructor's data arrive, they replace ours: only `load_inputs()` in `src/io.c` reads input files, and it expects five CSV files (`emission.csv`, `population.csv`, `districts.csv`, `wind.csv`, `east_inflow.csv`; formats in the header of `src/generator.c`).
-- The generator makes: emissions from roads, an industrial area, brick kilns and the city; a population grid; 9 districts; hourly winds for 32 ensemble members (member 0 unperturbed, members 1-31 with a random wind error); and a time-varying crop-burning band entering across the eastern boundary. Phase 1 runs member 0 only.
-- No real personal, patient, student or citizen data are used anywhere.
+- **The input data come from the instructor's dataset generator.** `dataset/generate_smogcast_dataset.py` is the program printed in the instructor's *SmogCast Synthetic Dataset Generation Guide* (section 3), copied without changing a line; we only added a header comment saying where it comes from. Seed 42, 48 hours, Python standard library only.
+- **Exact configuration.** The guide's default is 64 x 64 (our tier S). For other sizes the guide says to edit `ROWS` and `COLS`; instead of editing the file, `dataset/make_dataset.py ROWS COLS OUTPUT_DIR` replaces exactly those two lines and the output folder in memory and runs the rest unchanged. Tier S: `64 64 data/S`; tier M: `256 256 data/M`; tier L (model check): `512 512 data/L`. A test checks that the wrapper's 64 x 64 files are byte-identical to running the guide's script directly. We generated the data with Python 3.14.2.
+- **Same input for everyone.** `dataset/SHA256SUMS` holds the SHA-256 checksums of the tier S and M files our results used; `run.sh` stops if the regenerated files differ. The generated files themselves (8 MB for S, 127 MB for M) are not stored in the repository; anyone can recreate them with the commands above. The guide asks each group to submit the generator, the exact configuration and the input files or an agreed reference to them; this section and the checksums are that reference.
+- **What the files contain and what we use.** `initial_conditions.csv` (starting PM2.5 per cell) and `hourly_forcing.csv` (per hour and cell: emission in µg/m³ per hour, wind u and v, temperature, relative humidity) are both used; temperature and humidity are checked but not used by the model equation. `metadata.json` is not read. The dataset has no district map, no population grid, no ensemble members and no boundary inflow; our choices for these are listed in `01_Problem_Analysis.pdf`, section 5 (9 districts as 3 x 3 blocks, the same population in every cell, one forecast run, fixed boundary values).
+- The data are synthetic and "Lahore-inspired", not measured air quality. No real personal, patient, student or citizen data are used anywhere.
+- Our program **has not been checked against an instructor reference output**, because none has been supplied.
 - Generated inputs and outputs (`data/`, `out/`, `bin/`) are not stored in the repository; `run.sh` re-creates them.
 
 ## 6. Tests
 
-`make test` runs `tests/test_smogcast.c` (230 checks). The expected numbers were worked out by hand and are written in the test comments.
+`make test` runs `tests/test_smogcast.c` (294 checks); `run.sh` also runs `dataset/test_make_dataset.py` (3 tests). The expected numbers were worked out by hand and are written in the test comments. After the tests passed, each input check and guard was broken on purpose in a scratch copy (30 single-line changes) to confirm that a test fails; the result (30 of 30 caught) is in `results/mutation_check.txt`.
 
 | Test | What it proves |
 |---|---|
-| steps per hour for tiers S, M, L, XL | the time-step rule gives 25, 109, 320, 800 steps per hour (the work table) |
+| steps per hour, handout table | with 3 m/s winds the rule gives the handout's 25, 109, 320, 800 steps per hour |
+| steps per hour, our tiers | with the data's winds: 12 per hour at 1,875 m, 49 at 468.75 m (48 if the largest u were 0.001 m/s lower) |
 | time step obeys the stability limit | the chosen dt is stable and is the largest such dt |
-| boundary fill | only the halo changes; the east edge gets the inflow |
+| halo from edges | each halo cell gets its edge cell's value; the interior is untouched |
 | diffusion of a spike | 3 x 3 grid: centre 100 becomes 80, side neighbours 5, corners 0 |
-| upwind east, west and north winds | each wind direction uses the correct upwind neighbour (10, 18, 28 and 12, 22, 32) |
+| upwind, both signs and both directions | each wind direction uses the correct upwind neighbour (10, 18, 28 and 12, 22, 32) |
+| each cell uses its own wind | a row with winds +2, -2, +2 gives 10, 22, 28; the wind array is read row by row |
 | decay and source | 100 becomes 101 with λ = 10⁻⁴ s⁻¹, S = 0.02, dt = 100 s |
 | uniform field without wind stays uniform | 200 steps of a flat 60 field change nothing |
-| step does not write the current grid | double buffering: the old grid is untouched |
-| stability and non-negativity | 500 steps of a rough field with the strongest winds stay between 0 and the starting maximum |
+| step does not write the current grid or the halo | double buffering: the old grid and the next grid's halo are untouched |
+| stability and non-negativity | 500 steps of a rough field with strong winds stay between 0 and the starting maximum |
 | too large a step is detected | 3 times the allowed dt goes negative, so the previous test can fail |
-| district statistics, exposure, thresholds | hand-computed means, maxima, exposure and strict "above" counts; the halo is ignored |
+| district statistics, exposure, thresholds | hand-computed means, maxima, exposure and strict "above" counts; with 1 person per cell the exposure equals the mean |
 | top-20 hotspots and tie rule | highest first; equal values ordered by row, then column |
-| CSV and config reading | exact shapes accepted; missing, short, long, non-numeric, unknown or out-of-range input rejected |
-| input checks | winds above 3 m/s, unknown districts, negative emissions rejected |
-| generator | same seed gives identical files; inputs valid for all 32 members; burning inflow varies by hour |
-| whole forecast, clean air | with no sources every hourly statistic stays exactly 60 |
-| whole forecast, two hours by hand | a 3-cell row through 6 steps with a wind change at hour 1 matches the fractions worked by hand |
-| whole forecast, hourly east inflow | the inflow of hour 1 (150) is used in hour 1: the mean goes from 60 to exactly 90 |
+| 3 x 3 district blocks | 64 rows split 22 / 21 / 21; district sizes 484, 462, 441 cells |
+| reading the initial field | the guide's layout with Windows or Unix line ends is read exactly; wrong header, missing, extra, out-of-order or short rows, NaN, negative values and wrong separators are rejected |
+| reading the hourly forcing | emission divided by 3600; every hour and cell lands in the right place; bad order, negative emission, NaN, wind above 30 m/s, impossible temperature or humidity, short, long, missing or extra rows rejected |
+| configuration | keys read, defaults kept; unknown keys, unknown boundary rules and impossible sizes rejected |
+| loading both files | wind maxima found over all hours and cells (including negative winds); missing files rejected |
+| whole forecast, flat field | with no sources every hourly statistic stays exactly 60 |
+| whole forecast, two hours by hand | a 3-cell row with a wind change at hour 1 matches the fractions worked by hand (mean 2150/27, then 51520/729) |
+| whole forecast, hourly emission | hour 1's emission is used in hour 1: the mean goes from 50 to exactly 86 |
+| fixed vs zero-gradient boundary | with a source in the edge cell, one hour gives mean 90 (fixed) and 100 (zero-gradient), both worked by hand |
 
 ## 7. AI assistance disclosure
 
 The instructor said in class that any AI tool may be used; the course rules ask us to disclose it here. An AI assistant (Anthropic's Claude) was used in this phase, under the students' direction. It was asked to:
 
-- read the two course handouts and list the Phase 1 deliverables and marking points;
+- read the course handouts and the dataset guide, and list the Phase 1 deliverables and marking points;
+- copy the instructor's generator from the dataset guide and write the small wrapper that runs it at other grid sizes;
 - write the serial C program, its tests (test first), the Makefile and the scripts;
-- write our own synthetic data generator, because no instructor dataset was available;
-- run the builds, tests, timings, profiler and sensitivity runs reported in the documents;
+- run the builds, tests, timings, profiler, sensitivity runs and the memory-layout experiment reported in the documents;
 - draft the three PDF reports, this README, the contribution-log template and the figures;
 - write private study notes to prepare the group for the viva.
 
 The students are responsible for every submitted line and must review the code and documents before submission; each member must be able to explain all of it in the viva. The group records its own AI use in the AI section of `Contribution_Log.pdf`.
 
+**Filling in `Contribution_Log.pdf`.** Either edit `docs/src/Contribution_Log.md` and rebuild the PDFs as in section 3 (`python docs/build_pdfs.py`, in a Python virtual environment with `reportlab`, `matplotlib` and `numpy`; it needs the macOS Arial and Menlo fonts, see `FONT_DIR` in that script), or write the same tables in Word and export the PDF over the old one. The log must match the Git history, and the marking rubric (A2.3) checks that **every member has commits** in this repository, so each member commits their own work under their own Git account.
+
 ## 8. References
 
-1. CC425 course team, *SmogCast: Phase-wise Student Guidelines* and *CC425 PDC Complex Computing Problems, Fall 2026* (course handouts; not included in this repository).
+1. CC425 course team, *SmogCast: Phase-wise Student Guidelines*, *CC425 PDC Complex Computing Problems, Fall 2026* and *SmogCast Synthetic Dataset Generation Guide* (course handouts; not included in this repository, except the generator program quoted from the last one).
 2. I. Foster, *Designing and Building Parallel Programs*, Addison-Wesley, 1995, chapter 2 (partitioning, communication, agglomeration, mapping).
 3. G. M. Amdahl, "Validity of the single processor approach to achieving large scale computing capabilities", *AFIPS Conference Proceedings* 30, 1967.
 4. R. J. LeVeque, *Finite Volume Methods for Hyperbolic Problems*, Cambridge University Press, 2002 (first-order upwind method and its stability).
-5. G. L. Steele Jr. et al., "Fast splittable pseudorandom number generators" (SplitMix64), *OOPSLA* 2014; used in `src/generator.c`.
-6. Apple, *Apple M2 chip* product information (100 GB/s unified memory bandwidth), apple.com newsroom, June 2022.
-7. Tools: Apple clang 16, GNU make, macOS `sample`; Python with reportlab, matplotlib and numpy for the PDFs only.
+5. Tools: Apple clang 16, GNU make, macOS `sample`, Python 3 (dataset generator); Python with reportlab, matplotlib and numpy for the PDFs only.

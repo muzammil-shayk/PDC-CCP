@@ -1,4 +1,4 @@
-/* stats.c - hourly reductions: district statistics and top hotspots. */
+/* stats.c - hourly reductions (district statistics, top hotspots) and the district map. */
 #include <string.h>
 #include "smogcast.h"
 
@@ -52,4 +52,11 @@ void top_hotspots(const Grid *c, int k, Hotspot *out)
             out[p].i = i; out[p].j = j; out[p].value = x;
         }
     }
+}
+
+void block_districts(int nx, int ny, int nb, int *district)
+{
+    for (int r = 0; r < ny; r++)
+        for (int c = 0; c < nx; c++)
+            district[(size_t)r * (size_t)nx + (size_t)c] = nb * (nb * r / ny) + nb * c / nx;
 }

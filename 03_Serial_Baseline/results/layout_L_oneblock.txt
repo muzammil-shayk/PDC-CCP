@@ -1,0 +1,30 @@
+Tier L, real program: committed build (grids from two calloc calls) against a scratch build
+whose only change is that run_forecast() takes cur and next from one calloc block.
+Recorded 2026-12-18 19:10, Battery Power, load average at start 2.11 1.97 2.06.
+The scratch build is not in the repository (the measured program was kept unchanged).
+The diff of the scratch build against src/forecast.c:
+    1a2
+    > #include <stdlib.h>
+    23,24c24,26
+    <     if (grid_alloc(&cur, nx, ny) != 0) return -1;
+    <     if (grid_alloc(&next, nx, ny) != 0) { grid_free(&cur); return -1; }
+    ---
+    >     size_t gsz = (size_t)(nx + 2) * (size_t)(ny + 2);
+    >     double *blk = calloc(2 * gsz, sizeof(double));
+    >     cur.nx = next.nx = nx; cur.ny = next.ny = ny; cur.v = blk; next.v = blk + gsz;
+    50,51c52,53
+    <     grid_free(&next);
+    <     *final = cur;
+    ---
+    >     Grid out; grid_alloc(&out, nx, ny); memcpy(out.v, cur.v, sizeof(double) * gsz); free(blk);
+    >     *final = out;
+
+run,build,stencil_s,ns_per_update,total_s
+1,two_callocs,3.603962,2.754,5.668503
+1,one_block,1.246662,0.953,3.305919
+2,two_callocs,3.694300,2.823,5.725598
+2,one_block,1.247940,0.954,3.287947
+3,two_callocs,3.687929,2.818,5.715525
+3,one_block,1.250267,0.955,3.295401
+final_field.csv: byte-identical between the two builds
+load average at end 2.07 1.97 2.05
