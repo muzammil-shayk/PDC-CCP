@@ -6,10 +6,10 @@ CC425 Parallel and Distributed Computing. **Names filled in; fill in the weekly 
 
 | Role | Name | Student ID | Git username |
 |---|---|---|---|
-| Member | M. Muzammil | F2023266189 | |
-| Member | M. Zaim Khan | F2023266172 | |
-| Member | M. Sadeed | F2023266183 | |
-| Member | M. Huzaifa Arif | F2023266198 | |
+| Member | M. Muzammil | F2023266189 | muzammil-shayk |
+| Member | M. Zaim Khan | F2023266172 | Zee-Kay03 |
+| Member | M. Sadeed | F2023266183 | muhammad-sadeed |
+| Member | M. Huzaifa Arif | F2023266198 | huzaifaarif-7 |
 
 ### Weekly log
 
