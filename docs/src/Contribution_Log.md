@@ -1,15 +1,15 @@
 # Contribution Log: SmogCast Phase 1
 
-CC425 Parallel and Distributed Computing. **Template: fill in before submission.** Every member signs; entries must match the Git history.
+CC425 Parallel and Distributed Computing. **Names filled in; fill in the weekly log, who led and reviewed, and AI use before submission.** Every member signs; entries must match the Git history.
 
 ### Group
 
 | Role | Name | Student ID | Git username |
 |---|---|---|---|
-| Group leader | [Member 1 name] | [ID] | [username] |
-| Member | [Member 2 name] | [ID] | [username] |
-| Member | [Member 3 name] | [ID] | [username] |
-| Member | [Member 4 name] | [ID] | [username] |
+| Member | M. Muzammil | F2023266189 | |
+| Member | M. Zaim Khan | F2023266172 | |
+| Member | M. Sadeed | F2023266183 | |
+| Member | M. Huzaifa Arif | F2023266198 | |
 
 ### Weekly log
 
@@ -46,7 +46,7 @@ We confirm this log is accurate and that every member can explain every part of 
 
 | Member | Signature | Date |
 |---|---|---|
-| [Member 1 name] | | |
-| [Member 2 name] | | |
-| [Member 3 name] | | |
-| [Member 4 name] | | |
+| M. Muzammil (F2023266189) | | |
+| M. Zaim Khan (F2023266172) | | |
+| M. Sadeed (F2023266183) | | |
+| M. Huzaifa Arif (F2023266198) | | |
