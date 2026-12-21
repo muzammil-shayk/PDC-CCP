@@ -1,116 +1,134 @@
-# macOS sample, one tier M run (attached by PID 39 ms after launch, 1 ms interval).
-# Trimmed: call graph and top-of-stack summary; the binary image list was removed.
-# In-code timers of this sampled run: load 0.601179 s, stencil 0.152568 s, total 0.783081 s (sampling slows the run).
-Analysis of sampling serial (pid 30066) every 1 millisecond
+# macOS sample, one tier M run of the C++17 build (sample -wait attached at launch; first sample 78 ms after launch per the
+# Launch Time and Date/Time lines below; 1 ms interval). Trimmed: call graph and top-of-stack summary; the binary image
+# list and the process path/parent lines were removed.
+# In-code timers of this sampled run: load 0.610273 s, stencil 0.161040 s, total 0.801072 s (sampling slows the run).
+Analysis of sampling serial (pid 50791) every 1 millisecond
+Process:         serial [50791]
+Identifier:      serial
+Version:         0
 Code Type:       ARM64
+Platform:        macOS
+Target Type:     live task
+
+Date/Time:       2026-12-21 08:55:28.313 +0500
+Launch Time:     2026-12-21 08:55:28.235 +0500
 OS Version:      macOS 27.3 (26C62)
+Report Version:  7
+Analysis Tool:   /usr/bin/sample
+----
+
 Call graph:
-    528 Thread_747868   DispatchQueue_1: com.apple.main-thread  (serial)
-      528 start  (in dyld) + 6652  [0x189af8f90]
-        376 main  (in serial) + 164  [0x102015078]
-        + 369 load_inputs  (in serial) + 504  [0x102017170]
-        + ! 245 read_table  (in serial) + 220  [0x102016bd8]
-        + ! : 230 strtod  (in libsystem_c.dylib) + 68  [0x189c0bc20]
-        + ! : | 179 _ffpp_strtoencf64_l  (in libsystem_c.dylib) + 88  [0x189c1c290]
-        + ! : | + 115 fastParse64  (in libsystem_c.dylib) + 64,976,...  [0x189c1c668,0x189c1c9f8,...]
-        + ! : | + 52 fastParse64  (in libsystem_c.dylib) + 1080  [0x189c1ca60]
-        + ! : | + ! 16 localeconv_l  (in libsystem_c.dylib) + 60  [0x189beab90]
-        + ! : | + ! : 16 os_unfair_lock_lock  (in libsystem_platform.dylib) + 16,24  [0x18ec27c78,0x18ec27c80]
-        + ! : | + ! 12 ???  (in <unknown binary>)  [0x1916adee8]
-        + ! : | + ! 8 localeconv_l  (in libsystem_c.dylib) + 308  [0x189beac88]
-        + ! : | + ! : 8 os_unfair_lock_unlock  (in libsystem_platform.dylib) + 12,20  [0x18ec27950,0x18ec27958]
-        + ! : | + ! 7 localeconv_l  (in libsystem_c.dylib) + 60,8,...  [0x189beab90,0x189beab5c,...]
-        + ! : | + ! 5 ???  (in <unknown binary>)  [0x1916adee0]
-        + ! : | + ! 4 ???  (in <unknown binary>)  [0x1916acae8]
-        + ! : | + 12 localeconv_l  (in libsystem_c.dylib) + 324  [0x189beac98]
-        + ! : | 36 _ffpp_strtoencf64_l  (in libsystem_c.dylib) + 924,0,...  [0x189c1c5d4,0x189c1c238,...]
-        + ! : | 15 fastParse64  (in libsystem_c.dylib) + 1880  [0x189c1cd80]
-        + ! : 9 strtod  (in libsystem_c.dylib) + 72,40  [0x189c0bc24,0x189c0bc04]
-        + ! : 5 _ffpp_strtoencf64_l  (in libsystem_c.dylib) + 948  [0x189c1c5ec]
-        + ! : 1 DYLD-STUB$$strtod  (in serial) + 4  [0x1020178ac]
-        + ! 93 read_table  (in serial) + 148  [0x102016b90]
-        + ! : 31 getdelim  (in libsystem_c.dylib) + 376  [0x189c12f14]
-        + ! : | 20 sappend  (in libsystem_c.dylib) + 264  [0x189c13050]
-        + ! : | + 20 _platform_memmove  (in libsystem_platform.dylib) + 428,452,...  [0x18ec2af0c,0x18ec2af24,...]
-        + ! : | 11 sappend  (in libsystem_c.dylib) + 56,0,...  [0x189c12f80,0x189c12f48,...]
-        + ! : 20 getdelim  (in libsystem_c.dylib) + 424  [0x189c12f44]
-        + ! : | 17 funlockfile  (in libsystem_c.dylib) + 40  [0x189bf676c]
-        + ! : | + 11 _pthread_mutex_firstfit_unlock_slow  (in libsystem_pthread.dylib) + 176,120,...  [0x189bc8c24,0x189bc8bec,...]
-        + ! : | + 4 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 20,28  [0x189bc8a14,0x189bc8a1c]
-        + ! : | + 2 _pthread_mutex_unlock_init_slow  (in libsystem_pthread.dylib) + 8,84  [0x189bc8ad8,0x189bc8b24]
-        + ! : | 2 funlockfile  (in libsystem_c.dylib) + 44  [0x189bf6770]
-        + ! : | + 2 __error  (in libsystem_kernel.dylib) + 4  [0x189b89608]
-        + ! : | 1 ???  (in <unknown binary>)  [0x1916ac948]
-        + ! : 16 getdelim  (in libsystem_c.dylib) + 144  [0x189c12e2c]
-        + ! : | 16 _platform_memchr  (in libsystem_platform.dylib) + 84,76,...  [0x18ec280b4,0x18ec280ac,...]
-        + ! : 14 getdelim  (in libsystem_c.dylib) + 52  [0x189c12dd0]
-        + ! : | 10 flockfile  (in libsystem_c.dylib) + 40  [0x189bf65c0]
-        + ! : | + 6 _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 48,144,...  [0x189bc88f4,0x189bc8954,...]
-        + ! : | + 2 _pthread_mutex_lock_init_slow  (in libsystem_pthread.dylib) + 84  [0x189bc8618]
-        + ! : | + 2 pthread_mutex_lock  (in libsystem_pthread.dylib) + 20  [0x189bc84d0]
-        + ! : | 1 _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 308  [0x189bc89f8]
-        + ! : | 1 flockfile  (in libsystem_c.dylib) + 24  [0x189bf65b0]
-        + ! : | + 1 __error  (in libsystem_kernel.dylib) + 4  [0x189b89608]
-        + ! : | 1 flockfile  (in libsystem_c.dylib) + 44  [0x189bf65c4]
-        + ! : | + 1 __error  (in libsystem_kernel.dylib) + 4  [0x189b89608]
-        + ! : | 1 flockfile  (in libsystem_c.dylib) + 4  [0x189bf659c]
-        + ! : 5 getdelim  (in libsystem_c.dylib) + 184  [0x189c12e54]
-        + ! : | 5 __srefill1  (in libsystem_c.dylib) + 36  [0x189bf249c]
-        + ! : |   5 _sread  (in libsystem_c.dylib) + 32  [0x189bf2508]
-        + ! : |     5 __sread  (in libsystem_c.dylib) + 24  [0x189c15e8c]
-        + ! : |       5 __read_nocancel  (in libsystem_kernel.dylib) + 8  [0x189b8aca8]
-        + ! : 5 getdelim  (in libsystem_c.dylib) + 376,88,...  [0x189c12f14,0x189c12df4,...]
-        + ! : 1 DYLD-STUB$$getline  (in serial) + 4  [0x10201781c]
-        + ! : 1 sappend  (in libsystem_c.dylib) + 284  [0x189c13064]
-        + ! 20 read_table  (in serial) + 240,192,...  [0x102016bec,0x102016bbc,...]
-        + ! 11 read_table  (in serial) + 400  [0x102016c8c]
-        + !   11 forcing_row  (in serial) + 100,148,...  [0x102016eb0,0x102016ee0,...]
-        + 7 load_inputs  (in serial) + 648,684  [0x102017200,0x102017224]
-        142 main  (in serial) + 312  [0x10201510c]
-        + 133 step  (in serial) + 656,644,...  [0x102015c24,0x102015c18,...]
-        + 7 run_forecast  (in serial) + 636  [0x102017680]
-        + ! 7 district_stats  (in serial) + 764,600,...  [0x10201607c,0x102015fd8,...]
-        + 2 run_forecast  (in serial) + 660  [0x102017698]
-        +   2 top_hotspots  (in serial) + 76,120  [0x102016184,0x1020161b0]
-        9 main  (in serial) + 1200  [0x102015484]
-        + 9 fprintf  (in libsystem_c.dylib) + 68  [0x189bf8664]
-        +   9 vfprintf_l  (in libsystem_c.dylib) + 144  [0x189bf8700]
-        +     5 __vfprintf  (in libsystem_c.dylib) + 324,2416,...  [0x189be7c18,0x189be8444,...]
-        +     4 __vfprintf  (in libsystem_c.dylib) + 4056  [0x189be8aac]
-        +       2 __dtoa  (in libsystem_c.dylib) + 764  [0x189bf5574]
-        +       : 2 __dtoa  (in libsystem_c.dylib) + 2372,2384  [0x189bf5bbc,0x189bf5bc8]
-        +       1 __dtoa  (in libsystem_c.dylib) + 224  [0x189bf5358]
-        +       : 1 __d2b_D2A  (in libsystem_c.dylib) + 108  [0x189bf60ec]
-        +       :   1 __lo0bits_D2A  (in libsystem_c.dylib) + 0  [0x189bf62bc]
-        +       1 __vfprintf  (in libsystem_c.dylib) + 4056  [0x189be8aac]
-        +         1 __dtoa  (in libsystem_c.dylib) + 48  [0x189bf52a8]
-        1 main  (in serial) + 1004  [0x1020153c0]
-          1 fprintf  (in libsystem_c.dylib) + 68  [0x189bf8664]
-            1 vfprintf_l  (in libsystem_c.dylib) + 144  [0x189bf8700]
-              1 __vfprintf  (in libsystem_c.dylib) + 548  [0x189be7cf8]
+    515 Thread_1356359   DispatchQueue_1: com.apple.main-thread  (serial)
+      515 start  (in dyld) + 6652  [0x189af8f90]
+        356 main  (in serial) + 488  [0x104f7a308]
+        + 349 load_inputs(Config const&, Inputs&)  (in serial) + 920  [0x104f7da18]
+        + ! 349 read_forcing(std::basic_string<char> const&, int, int, int, double*, double*, double*)  (in serial) + 228  [0x104f7d5a4]
+        + !   235 read_table(std::basic_string<char> const&, std::basic_string<char> const&, int, long, std::function<int (long, double const*)> const&)  (in serial) + 232  [0x104f7d128]
+        + !   : 221 strtod  (in libsystem_c.dylib) + 68  [0x189c0bc20]
+        + !   : | 175 _ffpp_strtoencf64_l  (in libsystem_c.dylib) + 88  [0x189c1c290]
+        + !   : | + 118 fastParse64  (in libsystem_c.dylib) + 976,64,...  [0x189c1c9f8,0x189c1c668,...]
+        + !   : | + 49 fastParse64  (in libsystem_c.dylib) + 1080  [0x189c1ca60]
+        + !   : | + ! 14 localeconv_l  (in libsystem_c.dylib) + 60  [0x189beab90]
+        + !   : | + ! : 14 os_unfair_lock_lock  (in libsystem_platform.dylib) + 16,24  [0x18ec27c78,0x18ec27c80]
+        + !   : | + ! 12 ???  (in <unknown binary>)  [0x1916adee8]
+        + !   : | + ! 11 localeconv_l  (in libsystem_c.dylib) + 60,308,...  [0x189beab90,0x189beac88,...]
+        + !   : | + ! 5 localeconv_l  (in libsystem_c.dylib) + 308  [0x189beac88]
+        + !   : | + ! : 5 os_unfair_lock_unlock  (in libsystem_platform.dylib) + 12,20  [0x18ec27950,0x18ec27958]
+        + !   : | + ! 4 ???  (in <unknown binary>)  [0x1916adee0]
+        + !   : | + ! 3 ???  (in <unknown binary>)  [0x1916acae8]
+        + !   : | + 8 localeconv_l  (in libsystem_c.dylib) + 324  [0x189beac98]
+        + !   : | 35 _ffpp_strtoencf64_l  (in libsystem_c.dylib) + 924,92,...  [0x189c1c5d4,0x189c1c294,...]
+        + !   : | 11 fastParse64  (in libsystem_c.dylib) + 1880,1884  [0x189c1cd80,0x189c1cd84]
+        + !   : 7 strtod  (in libsystem_c.dylib) + 72,40,...  [0x189c0bc24,0x189c0bc04,...]
+        + !   : 5 DYLD-STUB$$strtod  (in serial) + 4  [0x104f7f248]
+        + !   : 2 _ffpp_strtoencf64_l  (in libsystem_c.dylib) + 948  [0x189c1c5ec]
+        + !   86 read_table(std::basic_string<char> const&, std::basic_string<char> const&, int, long, std::function<int (long, double const*)> const&)  (in serial) + 156  [0x104f7d0dc]
+        + !   : 22 getdelim  (in libsystem_c.dylib) + 376  [0x189c12f14]
+        + !   : | 17 sappend  (in libsystem_c.dylib) + 264  [0x189c13050]
+        + !   : | + 17 _platform_memmove  (in libsystem_platform.dylib) + 428,436,...  [0x18ec2af0c,0x18ec2af14,...]
+        + !   : | 4 sappend  (in libsystem_c.dylib) + 56,72  [0x189c12f80,0x189c12f90]
+        + !   : | 1 ???  (in <unknown binary>)  [0x1916ace78]
+        + !   : 18 getdelim  (in libsystem_c.dylib) + 52  [0x189c12dd0]
+        + !   : | 10 flockfile  (in libsystem_c.dylib) + 40  [0x189bf65c0]
+        + !   : | + 4 _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 144,48,...  [0x189bc8954,0x189bc88f4,...]
+        + !   : | + 4 _pthread_mutex_lock_init_slow  (in libsystem_pthread.dylib) + 76,8,...  [0x189bc8610,0x189bc85cc,...]
+        + !   : | + 2 pthread_mutex_lock  (in libsystem_pthread.dylib) + 20  [0x189bc84d0]
+        + !   : | 3 ???  (in <unknown binary>)  [0x1916ac948]
+        + !   : | 2 _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib) + 308  [0x189bc89f8]
+        + !   : | 2 flockfile  (in libsystem_c.dylib) + 24  [0x189bf65b0]
+        + !   : | + 2 __error  (in libsystem_kernel.dylib) + 4  [0x189b89608]
+        + !   : | 1 ???  (in <unknown binary>)  [0x1916ae038]
+        + !   : 15 getdelim  (in libsystem_c.dylib) + 144  [0x189c12e2c]
+        + !   : | 15 _platform_memchr  (in libsystem_platform.dylib) + 84,104,...  [0x18ec280b4,0x18ec280c8,...]
+        + !   : 13 getdelim  (in libsystem_c.dylib) + 424  [0x189c12f44]
+        + !   : | 12 funlockfile  (in libsystem_c.dylib) + 40  [0x189bf676c]
+        + !   : | + 6 _pthread_mutex_firstfit_unlock_slow  (in libsystem_pthread.dylib) + 28,176,...  [0x189bc8b90,0x189bc8c24,...]
+        + !   : | + 5 _pthread_mutex_unlock_init_slow  (in libsystem_pthread.dylib) + 28,8  [0x189bc8aec,0x189bc8ad8]
+        + !   : | + 1 pthread_mutex_unlock  (in libsystem_pthread.dylib) + 20  [0x189bc8a14]
+        + !   : | 1 _pthread_mutex_unlock_init_slow  (in libsystem_pthread.dylib) + 108  [0x189bc8b3c]
+        + !   : 5 getdelim  (in libsystem_c.dylib) + 184  [0x189c12e54]
+        + !   : | 5 __srefill1  (in libsystem_c.dylib) + 36  [0x189bf249c]
+        + !   : |   5 _sread  (in libsystem_c.dylib) + 32  [0x189bf2508]
+        + !   : |     5 __sread  (in libsystem_c.dylib) + 24  [0x189c15e8c]
+        + !   : |       5 __read_nocancel  (in libsystem_kernel.dylib) + 8  [0x189b8aca8]
+        + !   : 5 getdelim  (in libsystem_c.dylib) + 376,144  [0x189c12f14,0x189c12e2c]
+        + !   : 3 funlockfile  (in libsystem_c.dylib) + 52  [0x189bf6778]
+        + !   : 3 sappend  (in libsystem_c.dylib) + 284,292  [0x189c13064,0x189c1306c]
+        + !   : 2 DYLD-STUB$$getline  (in serial) + 4  [0x104f7f1dc]
+        + !   14 read_table(std::basic_string<char> const&, std::basic_string<char> const&, int, long, std::function<int (long, double const*)> const&)  (in serial) + 248,380,...  [0x104f7d138,0x104f7d1bc,...]
+        + !   12 read_table(std::basic_string<char> const&, std::basic_string<char> const&, int, long, std::function<int (long, double const*)> const&)  (in serial) + 432  [0x104f7d1f0]
+        + !   : 12 std::__function::__func<read_forcing(std::basic_string<char> const&, int, int, int, double*, double*, double*)::$_0, int (long, double const*)>::operator()(long&&, double const*&&)  (in serial) + 316,72,...  [0x104f7e3ec,0x104f7e2f8,...]
+        + !   2 getdelim  (in libsystem_c.dylib) + 252  [0x189c12e98]
+        + 7 load_inputs(Config const&, Inputs&)  (in serial) + 1188,1140  [0x104f7db24,0x104f7daf4]
+        148 main  (in serial) + 820  [0x104f7a454]
+        + 139 step(Grid const&, Grid&, double const*, double const*, double const*, double, double, double, double)  (in serial) + 892,864,...  [0x104f7b6e0,0x104f7b6c4,...]
+        + 7 run_forecast(Config const&, Inputs const&, Grid&, DistrictStats*, Hotspot*, double*)  (in serial) + 764  [0x104f7ed0c]
+        + ! 7 district_stats(Grid const&, int const*, double const*, int, double const*, DistrictStats*)  (in serial) + 380,436,...  [0x104f7b8e4,0x104f7b91c,...]
+        + 2 run_forecast(Config const&, Inputs const&, Grid&, DistrictStats*, Hotspot*, double*)  (in serial) + 788  [0x104f7ed24]
+        +   2 top_hotspots(Grid const&, int, Hotspot*)  (in serial) + 92,124  [0x104f7bb6c,0x104f7bb8c]
+        10 main  (in serial) + 1960  [0x104f7a8c8]
+        + 10 fprintf  (in libsystem_c.dylib) + 68  [0x189bf8664]
+        +   8 vfprintf_l  (in libsystem_c.dylib) + 144  [0x189bf8700]
+        +   ! 5 __vfprintf  (in libsystem_c.dylib) + 4056  [0x189be8aac]
+        +   ! : 4 __dtoa  (in libsystem_c.dylib) + 764  [0x189bf5574]
+        +   ! : | 4 __dtoa  (in libsystem_c.dylib) + 1352  [0x189bf57c0]
+        +   ! : 1 __dtoa  (in libsystem_c.dylib) + 224  [0x189bf5358]
+        +   ! :   1 __d2b_D2A  (in libsystem_c.dylib) + 108  [0x189bf60ec]
+        +   ! :     1 __lo0bits_D2A  (in libsystem_c.dylib) + 16  [0x189bf62cc]
+        +   ! 2 __vfprintf  (in libsystem_c.dylib) + 2696,11760  [0x189be855c,0x189bea8c4]
+        +   ! 1 __vfprintf  (in libsystem_c.dylib) + 5316  [0x189be8f98]
+        +   !   1 _platform_strlen  (in libsystem_platform.dylib) + 32  [0x18ec27b60]
+        +   1 vfprintf_l  (in libsystem_c.dylib) + 116  [0x189bf86e4]
+        +   ! 1 ???  (in <unknown binary>)  [0x1916ac948]
+        +   1 vfprintf_l  (in libsystem_c.dylib) + 48  [0x189bf86a0]
+        1 main  (in serial) + 1232  [0x104f7a5f0]
+          1 open_out(Config const&, char const*)  (in serial) + 272  [0x104f7acc0]
+            1 fopen  (in libsystem_c.dylib) + 220  [0x189bf6b6c]
+              1 open$NOCANCEL  (in libsystem_kernel.dylib) + 64  [0x189b9e164]
+                1 __open_nocancel  (in libsystem_kernel.dylib) + 8  [0x189b8993c]
 
 Total number in stack (recursive counted multiple, when >=5):
 
 Sort by top of stack, same collapsed (when >= 5):
-        step  (in serial)        133
-        fastParse64  (in libsystem_c.dylib)        130
-        _ffpp_strtoencf64_l  (in libsystem_c.dylib)        41
-        _platform_memmove  (in libsystem_platform.dylib)        20
-        read_table  (in serial)        20
+        step(Grid const&, Grid&, double const*, double const*, double const*, double, double, double, double)  (in serial)        139
+        fastParse64  (in libsystem_c.dylib)        129
+        _ffpp_strtoencf64_l  (in libsystem_c.dylib)        37
         localeconv_l  (in libsystem_c.dylib)        19
-        _platform_memchr  (in libsystem_platform.dylib)        16
-        os_unfair_lock_lock  (in libsystem_platform.dylib)        16
+        _platform_memmove  (in libsystem_platform.dylib)        17
+        _platform_memchr  (in libsystem_platform.dylib)        15
+        os_unfair_lock_lock  (in libsystem_platform.dylib)        14
+        read_table(std::basic_string<char> const&, std::basic_string<char> const&, int, long, std::function<int (long, double const*)> const&)  (in serial)        14
         ???  (in <unknown binary>)  [0x1916adee8]        12
-        sappend  (in libsystem_c.dylib)        12
-        _pthread_mutex_firstfit_unlock_slow  (in libsystem_pthread.dylib)        11
-        forcing_row  (in serial)        11
-        strtod  (in libsystem_c.dylib)        9
-        os_unfair_lock_unlock  (in libsystem_platform.dylib)        8
-        _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib)        7
-        district_stats  (in serial)        7
-        load_inputs  (in serial)        7
-        __vfprintf  (in libsystem_c.dylib)        6
-        ???  (in <unknown binary>)  [0x1916adee0]        5
+        std::__function::__func<read_forcing(std::basic_string<char> const&, int, int, int, double*, double*, double*)::$_0, int (long, double const*)>::operator()(long&&, double const*&&)  (in serial)        12
+        district_stats(Grid const&, int const*, double const*, int, double const*, DistrictStats*)  (in serial)        7
+        getdelim  (in libsystem_c.dylib)        7
+        load_inputs(Config const&, Inputs&)  (in serial)        7
+        sappend  (in libsystem_c.dylib)        7
+        strtod  (in libsystem_c.dylib)        7
+        _pthread_mutex_firstfit_lock_slow  (in libsystem_pthread.dylib)        6
+        _pthread_mutex_firstfit_unlock_slow  (in libsystem_pthread.dylib)        6
+        _pthread_mutex_unlock_init_slow  (in libsystem_pthread.dylib)        6
+        DYLD-STUB$$strtod  (in serial)        5
         __read_nocancel  (in libsystem_kernel.dylib)        5
-        getdelim  (in libsystem_c.dylib)        5
+        os_unfair_lock_unlock  (in libsystem_platform.dylib)        5
 

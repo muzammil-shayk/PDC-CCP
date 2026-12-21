@@ -1,0 +1,29 @@
+Tier L, real program: the committed build (cur and next from grid_alloc(), two std::vector blocks)
+against a scratch build whose only change is a 4 MiB spacer allocation between the two grid_alloc() calls
+in run_forecast(), plus one line that prints the distance from cur to next (outside the timed loop).
+Recorded 2026-12-21 08:52, Battery Power, load average at start 2.15 2.44 3.59.
+The scratch build is not in the repository (the measured program was kept unchanged). Its diff against src/forecast.cpp:
+    2a3,4
+    > #include <cstdio>
+    > #include <vector>
+    22c24,27
+    <     if (grid_alloc(cur, nx, ny) != 0 || grid_alloc(next, nx, ny) != 0) return -1;
+    ---
+    >     if (grid_alloc(cur, nx, ny) != 0) return -1;
+    >     std::vector<char> spacer(4096 * 1024, 1);     // scratch only: moves next further away
+    >     if (grid_alloc(next, nx, ny) != 0) return -1;
+    >     std::fprintf(stderr, "next - cur = %ld bytes\n", (long)((char *)next.v.data() - (char *)cur.v.data()));
+
+Distance printed by the scratch builds (a second scratch build with only the print line stands in for the committed one):
+    committed layout: next - cur = 4210688 bytes
+    with spacer:      next - cur = 4210688 bytes
+
+run,build,stencil_s,ns_per_update,total_s
+1,committed,3.749661,2.865,5.759251
+1,spacer,3.674771,2.808,5.679005
+2,committed,3.754064,2.869,5.763080
+2,spacer,3.739122,2.857,5.744290
+3,committed,3.760444,2.874,5.768143
+3,spacer,3.794279,2.899,5.810900
+final_field.csv: byte-identical between the two builds
+load average at end 2.03 2.36 3.49

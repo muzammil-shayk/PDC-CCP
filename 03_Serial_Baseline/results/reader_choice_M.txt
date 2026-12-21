@@ -1,0 +1,15 @@
+Line reader for the CSV loader, tier M, recorded 2026-12-21 08:47 (Battery Power)
+stdio   = the committed src/io.cpp: FILE*, setvbuf 1 MiB, POSIX getline(), strtod()
+ifstream = scratch copy whose only change is read_table() using std::ifstream (1 MiB buffer) + std::getline(std::string)
+Same strtod() parser and checks in both; outputs identical. Column: time load inputs (s) from summary.txt.
+run,reader,load_s
+1,stdio,0.475479
+1,ifstream,0.740668
+2,stdio,0.474742
+2,ifstream,0.742722
+3,stdio,0.477879
+3,ifstream,0.745102
+4,stdio,0.476986
+4,ifstream,0.738296
+5,stdio,0.477361
+5,ifstream,0.742405

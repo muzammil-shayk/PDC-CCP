@@ -42,7 +42,7 @@ The data are synthetic and "Lahore-inspired", not measurements. The wind changes
 
 ## 2. Problem sizes (the work table)
 
-The guide offers four grid sizes (64, 256, 512 and 1,024 cells a side). We keep the handout's 120 km domain, so the cell size is dx = 120,000 m / N. Steps per hour = the smallest whole number n with 3600/n ≤ dt_max, where dt_max uses the largest |u| and |v| actually present in the data (computed by `steps_per_hour` in `src/model.c`, checked by unit tests).
+The guide offers four grid sizes (64, 256, 512 and 1,024 cells a side). We keep the handout's 120 km domain, so the cell size is dx = 120,000 m / N. Steps per hour = the smallest whole number n with 3600/n ≤ dt_max, where dt_max uses the largest |u| and |v| actually present in the data (computed by `steps_per_hour` in `src/model.cpp`, checked by unit tests).
 
 | Tier | Grid | dx | Max u, v (m/s) | dt_max (s) | dt used (s) | Steps per hour |
 |---|---|---|---|---|---|---|
@@ -82,7 +82,7 @@ The handout's point still holds: halving dx multiplies the work by more than 4 (
 
 **The main conflicts, with numbers.**
 
-1. **Timeliness vs resolution vs members (R1, R2, R3, R6).** Measured serial time for one 48-hour run on our laptop: 0.65 s at tier M and 5.71 s at tier L (document 04). The client wants 100 m or finer near schools; none of the guide's sizes reaches that over 120 km (1,024 cells gives 117 m). A 1,200 x 1,200 grid (100 m) is predicted to take 30 to 60 s per run and a 2,400 x 2,400 grid (50 m) 4 to 9 minutes (document 04, section 5). With 16 members at 50 m that is 63 to 144 minutes serially, over the 60-minute window; at 100 m, 32 members take 16 to 32 minutes. Something has to give: fewer members, a coarser grid, a nested grid, or parallel hardware.
+1. **Timeliness vs resolution vs members (R1, R2, R3, R6).** Measured serial time for one 48-hour run on our laptop: 0.65 s at tier M and 5.78 s at tier L (document 04). The client wants 100 m or finer near schools; none of the guide's sizes reaches that over 120 km (1,024 cells gives 117 m). A 1,200 x 1,200 grid (100 m) is predicted to take 31 to 41 s per run and a 2,400 x 2,400 grid (50 m) 4 to 6 minutes (document 04, section 5). With 16 members at 50 m that is 66 to 92 minutes serially, over the 60-minute window; at 100 m, 32 members take 17 to 22 minutes. Something has to give: fewer members, a coarser grid, a nested grid, or parallel hardware.
 2. **Schools vs health.** A low threshold or a low probability cut-off closes schools more often (more false alarms); a high one risks a hazardous day with schools open. The client example thresholds are 150 and 250 µg/m³, but nobody has said what probability should trigger a closure.
 3. **Citizens vs officials.** A single number hides uncertainty; a probability map is honest but harder to read.
 4. **Industry vs precaution.** Curbs need hotspot evidence, which needs fine resolution, which needs more computing.
@@ -162,9 +162,9 @@ All values in µg/m³. What this tells us:
 
 ## 7. The trade-off space
 
-The decision has three knobs: **resolution** (the grid size), **ensemble size** (1, 16, 32) and **platform** (serial, OpenMP, MPI, CUDA, or a mix). Work grows with cells x steps x members, and steps grow as the cells shrink. Measured serial times per run on our laptop: tier S 0.034 s, tier M 0.65 s, tier L 5.71 s. Two findings shape the plan:
+The decision has three knobs: **resolution** (the grid size), **ensemble size** (1, 16, 32) and **platform** (serial, OpenMP, MPI, CUDA, or a mix). Work grows with cells x steps x members, and steps grow as the cells shrink. Measured serial times per run on our laptop: tier S 0.036 s, tier M 0.65 s, tier L 5.78 s. Two findings shape the plan:
 
 1. At tiers S and M, **reading the CSV input takes most of the time** (85% and 73%), so a parallel stencil alone cannot give a large speedup (Amdahl, document 04). Input reading must be part of the parallel design, or the input must be converted once to a faster format.
-2. At fine grids the stencil takes over again: at 50 m (2,400 x 2,400) one run is predicted at 4 to 9 minutes, so 16 members serially would miss the 60-minute window.
+2. At fine grids the stencil takes over again: at 50 m (2,400 x 2,400) one run is predicted at 4 to 6 minutes, so 16 members serially would miss the 60-minute window.
 
-Phase 2 and 3 will measure how far parallel versions move these numbers, and Phase 3 will recommend one configuration, including a case where we should **not** parallelise (the 64 x 64 quick-look run already takes 0.034 s).
+Phase 2 and 3 will measure how far parallel versions move these numbers, and Phase 3 will recommend one configuration, including a case where we should **not** parallelise (the 64 x 64 quick-look run already takes 0.036 s).

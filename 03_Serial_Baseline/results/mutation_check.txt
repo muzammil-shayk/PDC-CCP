@@ -1,38 +1,44 @@
-Mutation check, run 2026-12-18 19:11: 30 single-line changes to src/, one at a time, each built
-into a fresh copy of src/ + tests/ and tested with make test. Each line: the change, the test summary
-line, and the test_smogcast.c lines whose checks failed. Every change must make at least one check fail.
+Mutation check, run 2026-12-21 08:58 on the C++17 sources: 30 single changes to src/, one at a time, each built
+into a fresh copy of src/ + tests/ + Makefile (no bin/) and tested with make test. Each line: the change, the test summary
+line, and the test_smogcast.cpp lines whose checks failed. Every change must make at least one check fail.
 (The script that applied the changes is a throw-away helper and is not in the repository.)
 
-uniform field guard            294 checks, 81 failures      lines [106, 223, 240, 699, 700, 704]
-next halo written              294 checks, 4 failures       lines [259]
-cur written                    294 checks, 22 failures      lines [106, 108, 110, 112, 128, 157, 176, 188, 223, 255, 736, 737, 740, 741, 799, 801, 802, 812, 814, 815]
-stability rule 3x              294 checks, 28 failures      lines [28, 29, 30, 31, 44, 45, 46, 56, 300, 301, 733, 735, 736, 737, 739, 740, 741, 800, 801, 802, 812, 814, 815]
-fixed boundary refreshed       294 checks, 9 failures       lines [736, 737, 739, 740, 741, 799, 800, 801, 803]
-zero gradient not refreshed    294 checks, 3 failures       lines [812, 813, 814]
-next halo not initialised      294 checks, 48 failures      lines [699, 700, 704, 733, 734, 735, 736, 737, 739, 740, 741, 799, 800, 801, 803]
-hour slice ignored             294 checks, 6 failures       lines [736, 737, 739, 740, 741, 763]
-initial order                  294 checks, 1 failures       lines [499]
-initial negative               294 checks, 1 failures       lines [501]
-forcing hour order             294 checks, 1 failures       lines [552]
-forcing row order              294 checks, 1 failures       lines [551]
-emission negative              294 checks, 1 failures       lines [553]
-u range                        294 checks, 1 failures       lines [555]
-v range                        294 checks, 1 failures       lines [556]
-temperature range              294 checks, 1 failures       lines [557]
-humidity high                  294 checks, 1 failures       lines [558]
-humidity low                   294 checks, 1 failures       lines [559]
-header                         294 checks, 1 failures       lines [495]
-long row                       294 checks, 3 failures       lines [502, 505, 561]
-missing rows                   294 checks, 4 failures       lines [497, 562, 651, 654]
-NaN                            294 checks, 1 failures       lines [554]
-short row                      294 checks, 1 failures       lines [504]
-per-hour emission              294 checks, 4 failures       lines [538, 539, 541, 637]
-abs wind max                   294 checks, 1 failures       lines [639]
-unknown boundary               294 checks, 1 failures       lines [603]
-district blocks range          294 checks, 1 failures       lines [605]
-ndist                          crash rc=-6                  lines []
-population                     294 checks, 1 failures       lines [640]
-district bands transposed      294 checks, 7 failures       lines [432, 641]
+uniform field guard            294 checks, 81 failures      lines [106, 217, 233, 671, 672, 676]
+next halo written              294 checks, 49 failures      lines [250, 671, 672, 676, 707, 708, 710, 711, 712, 762, 763, 764, 766]
+cur written                    294 checks, 42 failures      lines [106, 107, 108, 109, 110, 125, 126, 127, 139, 140, 141, 152, 153, 154, 170, 171, 172, 183, 184, 185, 200, 201, 202, 203, 217, 246, 704, 707, 708, 710, 711, 712, 732, 762, 763, 764, 775, 776, 777]
+stability rule 3x              294 checks, 28 failures      lines [33, 34, 35, 36, 49, 50, 51, 60, 289, 290, 704, 706, 707, 708, 710, 711, 712, 763, 764, 765, 775, 777, 778]
+fixed boundary refreshed       294 checks, 9 failures       lines [707, 708, 710, 711, 712, 762, 763, 764, 766]
+zero gradient not refreshed    294 checks, 3 failures       lines [775, 776, 777]
+next halo not initialised      294 checks, 48 failures      lines [671, 672, 676, 704, 705, 706, 707, 708, 710, 711, 712, 762, 763, 764, 766]
+hour slice ignored             294 checks, 6 failures       lines [707, 708, 710, 711, 712, 732]
+initial order                  294 checks, 1 failures       lines [476]
+initial negative               294 checks, 1 failures       lines [478]
+forcing hour order             294 checks, 1 failures       lines [527]
+forcing row order              294 checks, 1 failures       lines [526]
+emission negative              294 checks, 1 failures       lines [528]
+u range                        294 checks, 1 failures       lines [530]
+v range                        294 checks, 1 failures       lines [531]
+temperature range              294 checks, 1 failures       lines [532]
+humidity high                  294 checks, 1 failures       lines [533]
+humidity low                   294 checks, 1 failures       lines [534]
+header                         294 checks, 1 failures       lines [472]
+long row                       294 checks, 3 failures       lines [479, 482, 536]
+missing rows                   294 checks, 4 failures       lines [474, 537, 624, 627]
+NaN                            294 checks, 1 failures       lines [529]
+short row                      294 checks, 1 failures       lines [481]
+per-hour emission              294 checks, 4 failures       lines [513, 514, 516, 611]
+abs wind max                   294 checks, 1 failures       lines [613]
+unknown boundary               294 checks, 1 failures       lines [578]
+district blocks range          294 checks, 1 failures       lines [580]
+ndist                          294 checks, 2 failures       lines [561, 565]
+population                     294 checks, 1 failures       lines [614]
+district bands transposed      294 checks, 12 failures      lines [410, 415, 427, 428]
 
-"ndist" made the test program abort (signal 6, an out-of-range district index), which make test reports as a
-failure. Result: 30 of 30 changes were caught by the tests.
+Result: 30 of 30 changes were caught by the tests (make test exited non-zero).
+
+Two extra changes, each removing only HALF of the initial_conditions.csv order check (the row test or the column test):
+initial row check only         294 checks, 0 failures       make test exit 0
+initial column check only      294 checks, 0 failures       make test exit 0
+Neither is caught: the test's mis-ordered file breaks both the row and the column rule, so either half alone still
+rejects it. The C tests of 2026-12-18 had the same gap (checked again today on the C sources: 294 checks, 0 failures
+with the column half removed). Not fixed here: adding a check would change the agreed 294-check suite.

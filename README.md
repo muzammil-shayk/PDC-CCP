@@ -11,7 +11,7 @@ Phase 1 is the analysis and a correct, measured **serial** program. OpenMP, MPI 
 |---|---|
 | `01_Problem_Analysis.pdf` | problem, dataset, stakeholders, requirements, conflicts, acceptance criteria, assumptions, open questions with sensitivity tests |
 | `02_Decomposition_Design.pdf` | dependency analysis, double buffering, halo width, reductions, partition diagram, Foster's four steps, OpenMP/MPI/CUDA plans, parallel input reading, rejected alternatives |
-| `03_Serial_Baseline/` | the serial C program, tests, configuration, the instructor's dataset generator, sample output, scripts |
+| `03_Serial_Baseline/` | the serial C++17 program, tests, configuration, the instructor's dataset generator, sample output, scripts |
 | `04_Baseline_Performance.pdf` | platform, timing method, timings (minimum and average), profile, a memory-layout finding, performance model, Amdahl bound, predicted speedups |
 | `Contribution_Log.pdf` | blank template; the group fills it in (see section 7) |
 | `docs/` | markdown sources of the PDFs and the scripts that build them |
@@ -20,27 +20,29 @@ Inside `03_Serial_Baseline/`:
 
 | Path | Contents |
 |---|---|
-| `src/smogcast.h` | shared types and function declarations |
-| `src/model.c` | grid storage, time-step rule, halo fill, the stencil `step()` |
-| `src/stats.c` | hourly district statistics, top-20 hotspots, the 3 x 3 district map |
-| `src/io.c` | configuration file and input CSV loading, with input checks |
-| `src/forecast.c` | the time loop: (halo), step, swap, hourly reductions |
-| `src/serial.c` | the main program: load, run, write outputs and timings |
+| `src/smogcast.hpp` | shared types (`Grid`, `Config`, `Inputs`, ...) and function declarations |
+| `src/model.cpp` | grid storage, time-step rule, halo fill, the stencil `step()` |
+| `src/stats.cpp` | hourly district statistics, top-20 hotspots, the 3 x 3 district map |
+| `src/io.cpp` | configuration file and input CSV loading, with input checks |
+| `src/forecast.cpp` | the time loop: (halo), step, swap, hourly reductions |
+| `src/serial.cpp` | the main program: load, run, write outputs and timings |
 | `dataset/generate_smogcast_dataset.py` | the instructor's generator, copied unchanged from the dataset guide (only a header comment added) |
 | `dataset/make_dataset.py` | runs that generator for another grid size without editing it |
 | `dataset/SHA256SUMS` | checksums of the tier S and M inputs our results used |
 | `dataset/test_make_dataset.py` | tests of the wrapper (same output as the original script at 64 x 64) |
-| `tests/test_smogcast.c` | 294 checks, mostly hand-computed cases |
+| `tests/test_smogcast.cpp` | 294 checks, mostly hand-computed cases |
 | `config/tier_S.cfg`, `tier_M.cfg` | the two Phase 1 tiers; `tier_L.cfg` is used only to test the performance model |
 | `run.sh` | build, test, make the dataset if missing, check its checksums, run S and M, compare with `sample_output/` |
 | `bench.sh`, `sensitivity.sh` | timing runs and assumption-sensitivity runs |
-| `tools/stencil_sweep.c` | the memory-layout experiment of `04_Baseline_Performance.pdf`, section 4 |
+| `tools/stencil_sweep.cpp` | the memory-layout experiment of `04_Baseline_Performance.pdf`, section 4 |
 | `sample_output/` | reference outputs of tiers S and M |
 | `results/` | raw timing CSVs, the tier L prediction, profiler output, sensitivity and layout results, generator times, machine state (`hardware.txt`), the mutation check |
 
 ## 2. Build and run
 
-Requirements: a C11 compiler (`cc`, `gcc` or `clang`), `make`, a POSIX shell, and Python 3 (standard library only) for the dataset generator.
+Requirements: a C++17 compiler (`c++`, `g++` or `clang++`), `make`, a POSIX shell, and Python 3 (standard library only) for the dataset generator.
+
+**Languages.** The forecast program, its tests and the layout tool are C++17 (plain structs, `std::vector`, `std::string` and free functions; C `printf`-style output so the files keep exactly the same text). Python is used only where it is needed: the instructor's dataset generator (`dataset/generate_smogcast_dataset.py`, kept unchanged), its small wrapper `dataset/make_dataset.py` and the wrapper's test. `docs/figures.py` and `docs/build_pdfs.py` are optional tools that only rebuild the PDF reports; the program never needs them.
 
 ```
 cd 03_Serial_Baseline
@@ -69,12 +71,12 @@ cd 03_Serial_Baseline
                          # checks the outputs are byte-identical to sample_output/ (exit code 0 if so)
 ./bench.sh S 10          # 10 timed runs -> results/timings_S.csv, prints minimum and average
 ./bench.sh M 10
-python3 dataset/make_dataset.py 512 512 data/L && ./bench.sh L 10   # model check
+python3 dataset/make_dataset.py 512 512 data/L && ./bench.sh L 3    # model check
 ./sensitivity.sh         # results/sensitivity.csv
-make bin/stencil_sweep   # layout experiment, see 04_Baseline_Performance.pdf section 4
+make bin/stencil_sweep && bin/stencil_sweep 512   # layout experiment, see 04_Baseline_Performance.pdf section 4
 ```
 
-To rebuild the PDFs (needs Python 3 with `reportlab`, `matplotlib` and `numpy`, and the macOS Arial and Menlo fonts). `figures.py` reads `data/S` and the results, so run `run.sh` first:
+To rebuild the PDFs (optional tooling, not part of the program; needs Python 3 with `reportlab`, `matplotlib` and `numpy`, and the macOS Arial and Menlo fonts). `figures.py` reads `data/S` and the results, so run `run.sh` first:
 
 ```
 (cd 03_Serial_Baseline && ./run.sh)
@@ -100,7 +102,7 @@ Each cell holds a PM2.5 concentration C. Every time step, every cell is updated 
 
 ## 6. Tests
 
-`make test` runs `tests/test_smogcast.c` (294 checks); `run.sh` also runs `dataset/test_make_dataset.py` (3 tests). The expected numbers were worked out by hand and are written in the test comments. After the tests passed, each input check and guard was broken on purpose in a scratch copy (30 single-line changes) to confirm that a test fails; the result (30 of 30 caught) is in `results/mutation_check.txt`.
+`make test` runs `tests/test_smogcast.cpp` (294 checks); `run.sh` also runs `dataset/test_make_dataset.py` (3 tests). The expected numbers were worked out by hand and are written in the test comments. After the tests passed, each input check and guard was broken on purpose in a scratch copy (30 single changes) to confirm that a test fails; 30 of 30 were caught (`results/mutation_check.txt`). The same file records one known gap: removing only the row half or only the column half of the initial-field order check is not caught, because the test's mis-ordered file breaks both rules (the earlier C tests had the same gap).
 
 | Test | What it proves |
 |---|---|
@@ -134,7 +136,7 @@ The instructor said in class that any AI tool may be used; the course rules ask 
 
 - read the course handouts and the dataset guide, and list the Phase 1 deliverables and marking points;
 - copy the instructor's generator from the dataset guide and write the small wrapper that runs it at other grid sizes;
-- write the serial C program, its tests (test first), the Makefile and the scripts;
+- write the serial program, its tests (test first), the Makefile and the scripts (first in C, then ported to C++17 with byte-identical outputs and the same 294 checks);
 - run the builds, tests, timings, profiler, sensitivity runs and the memory-layout experiment reported in the documents;
 - draft the three PDF reports, this README, the contribution-log template and the figures;
 - write private study notes to prepare the group for the viva.

@@ -1,13 +1,13 @@
-Tier L prediction, written before the first timed tier L run: 2026-12-18T18:37:28
-Rates from the tier M minimum (results/timings_M.csv):
-  load  147.59 ns per CSV row (3211264 rows)
-  stencil 0.9505 ns per cell update (154140672 updates)
-  stats 4.319 ns per cell per hour; write 167.3 ns per cell
-Tier L: dx 234.375 m, |u| 3.4, |v| 1.8 (data) -> dt_max 34.847 s, 104 steps/h, 1308622848 updates, 12845056 CSV rows
-Assumption: the stencil working set per hour (cur + next + S + u + v = 5 x 2.1 MB = 10.5 MB)
-still fits in the 16 MB L2, so the M rate per update holds.
-  predicted load     1.8958 s
-  predicted stencil  1.2438 s
-  predicted stats    0.0543 s
-  predicted write    0.0438 s
-  predicted total    3.2378 s
+Tier L prediction (C++17 build), written before the first timed C++ tier L run: 2026-12-21T08:51:16
+Not blind to the layout effect: the C build's tier L slowdown (2026-12-18) and today's stencil_sweep runs were already known.
+Rates from the per-part minima of results/timings_M.csv (10 runs, this date):
+  load  148.70 ns per CSV row (3211264 rows)
+  stencil 0.9526 ns per cell update (154140672 updates)
+  stats 4.360 ns per cell per hour; write 168.6 ns per cell
+Tier L: dx 234.375 m, |u| 3.4, |v| 1.8 (data) -> 104 steps/h, 1308622848 updates, 12845056 CSV rows
+Assumption: the stencil runs at the tier M rate per update (working set 10.0 MiB < 16 MiB L2).
+  predicted load     1.9101 s
+  predicted stencil  1.2466 s
+  predicted stats    0.0549 s
+  predicted write    0.0442 s
+  predicted total    3.2558 s

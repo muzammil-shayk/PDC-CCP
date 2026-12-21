@@ -1,30 +1,60 @@
-Tier L, real program: committed build (grids from two calloc calls) against a scratch build
-whose only change is that run_forecast() takes cur and next from one calloc block.
-Recorded 2026-12-18 19:10, Battery Power, load average at start 2.11 1.97 2.06.
-The scratch build is not in the repository (the measured program was kept unchanged).
-The diff of the scratch build against src/forecast.c:
-    1a2
-    > #include <stdlib.h>
-    23,24c24,26
-    <     if (grid_alloc(&cur, nx, ny) != 0) return -1;
-    <     if (grid_alloc(&next, nx, ny) != 0) { grid_free(&cur); return -1; }
+Tier L, real program, three builds run in turn:
+  committed = the repository build (cur and next from grid_alloc(): two std::vector blocks)
+  two_blocks = scratch build A: Grid::at() reads through a raw pointer 'base' set to the vector's data;
+               cur and next still from grid_alloc() (two blocks); prints the cur-to-next distance
+  one_block  = scratch build B: same as A, but cur and next point into ONE std::vector of 2 grids
+A and B differ only in where the two grids are placed. Neither scratch build is in the repository.
+Recorded 2026-12-21 08:54, Battery Power, load average at start 1.99 2.27 3.39.
+
+Diff of build B (one_block) against the repository:
+  --- src/smogcast.hpp
+    14a15
+    >     double *base = nullptr;       // scratch: at() reads through this pointer
+    17,18c18,19
+    <     double &at(int i, int j) { return v[(size_t)i * (size_t)(nx + 2) + (size_t)j]; }
+    <     double at(int i, int j) const { return v[(size_t)i * (size_t)(nx + 2) + (size_t)j]; }
     ---
-    >     size_t gsz = (size_t)(nx + 2) * (size_t)(ny + 2);
-    >     double *blk = calloc(2 * gsz, sizeof(double));
-    >     cur.nx = next.nx = nx; cur.ny = next.ny = ny; cur.v = blk; next.v = blk + gsz;
-    50,51c52,53
-    <     grid_free(&next);
-    <     *final = cur;
+    >     double &at(int i, int j) { return base[(size_t)i * (size_t)(nx + 2) + (size_t)j]; }
+    >     double at(int i, int j) const { return base[(size_t)i * (size_t)(nx + 2) + (size_t)j]; }
+  --- src/model.cpp
+    10a11
+    >         g.base = g.v.data();
+  --- src/forecast.cpp
+    2a3,4
+    > #include <cstdio>
+    > #include <vector>
+    22c24,27
+    <     if (grid_alloc(cur, nx, ny) != 0 || grid_alloc(next, nx, ny) != 0) return -1;
     ---
-    >     Grid out; grid_alloc(&out, nx, ny); memcpy(out.v, cur.v, sizeof(double) * gsz); free(blk);
-    >     *final = out;
+    >     size_t g = (size_t)(nx + 2) * (size_t)(ny + 2);
+    >     std::vector<double> block(2 * g, 0.0);   // scratch: both grids in one block
+    >     cur.nx = next.nx = nx; cur.ny = next.ny = ny;
+    >     cur.base = block.data(); next.base = block.data() + g;
+    29c34,35
+    <     next.v = cur.v;                     // copy every value (same size: no new memory)
+    ---
+    >     for (size_t k = 0; k < g; k++) next.base[k] = cur.base[k];
+    >     std::fprintf(stderr, "next - cur = %ld bytes\n", (long)((char *)next.base - (char *)cur.base));
+    48c54,55
+    <     final = std::move(cur);
+    ---
+    >     if (grid_alloc(final, nx, ny) != 0) return -1;
+    >     for (size_t k = 0; k < g; k++) final.base[k] = cur.base[k];
+Build A (two_blocks) has the same smogcast.hpp and model.cpp changes; in forecast.cpp it only adds the print line.
+
+Distance from cur to next (printed by the scratch builds):
+    two_blocks: next - cur = 4210688 bytes
+    one_block:  next - cur = 2113568 bytes
 
 run,build,stencil_s,ns_per_update,total_s
-1,two_callocs,3.603962,2.754,5.668503
-1,one_block,1.246662,0.953,3.305919
-2,two_callocs,3.694300,2.823,5.725598
-2,one_block,1.247940,0.954,3.287947
-3,two_callocs,3.687929,2.818,5.715525
-3,one_block,1.250267,0.955,3.295401
-final_field.csv: byte-identical between the two builds
-load average at end 2.07 1.97 2.05
+1,committed,3.747846,2.864,5.742989
+1,two_blocks,3.844468,2.938,5.846914
+1,one_block,1.245409,0.952,3.248055
+2,committed,3.803242,2.906,5.806603
+2,two_blocks,3.796225,2.901,5.803187
+2,one_block,1.246021,0.952,3.251112
+3,committed,3.817095,2.917,5.825726
+3,two_blocks,3.802558,2.906,5.874475
+3,one_block,1.247861,0.954,3.263372
+final_field.csv: byte-identical across the three builds
+load average at end 2.12 2.26 3.32

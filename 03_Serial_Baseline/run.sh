@@ -3,7 +3,7 @@
 # Then compare the new outputs with the committed sample_output/ (they must be identical).
 #   ./run.sh          build, test, run, compare
 #   ./run.sh --save   same, but overwrite sample_output/ with the new outputs
-# Needs a C11 compiler, make and Python 3 (standard library only, for the generator).
+# Needs a C++17 compiler, make and Python 3 (standard library only, for the generator).
 set -e
 cd "$(dirname "$0")"
 

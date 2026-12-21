@@ -1,7 +1,0 @@
-n,layout,working_set_mb,ns_per_update,next_minus_cur_bytes
-511,separate,9.99,2.839,4210688
-511,oneblock,9.99,0.936,2105352
-512,separate,10.03,2.847,-4210688
-512,oneblock,10.03,0.949,-2113568
-513,separate,10.07,2.822,4210688
-513,oneblock,10.07,0.972,2121800

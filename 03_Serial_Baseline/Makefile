@@ -1,27 +1,26 @@
-# Makefile for the SmogCast serial baseline.
+# Makefile for the SmogCast serial baseline (C++17).
 #   make         build bin/serial
 #   make test    build and run the tests
 #   make clean   remove bin/
 #   make bin/stencil_sweep   the layout experiment in 04_Baseline_Performance (not needed to run)
-CC      ?= cc
-CFLAGS  ?= -O2 -std=c11 -Wall -Wextra -Wpedantic
-LDLIBS  = -lm
+CXX      ?= c++
+CXXFLAGS ?= -O2 -std=c++17 -Wall -Wextra -Wpedantic
 
-LIB = src/model.c src/stats.c src/io.c src/forecast.c
+LIB = src/model.cpp src/stats.cpp src/io.cpp src/forecast.cpp
 
 all: bin/serial
 
 bin:
 	mkdir -p bin
 
-bin/serial: src/serial.c $(LIB) src/smogcast.h | bin
-	$(CC) $(CFLAGS) -o $@ src/serial.c $(LIB) $(LDLIBS)
+bin/serial: src/serial.cpp $(LIB) src/smogcast.hpp | bin
+	$(CXX) $(CXXFLAGS) -o $@ src/serial.cpp $(LIB)
 
-bin/test_smogcast: tests/test_smogcast.c $(LIB) src/smogcast.h | bin
-	$(CC) $(CFLAGS) -o $@ tests/test_smogcast.c $(LIB) $(LDLIBS)
+bin/test_smogcast: tests/test_smogcast.cpp $(LIB) src/smogcast.hpp | bin
+	$(CXX) $(CXXFLAGS) -o $@ tests/test_smogcast.cpp $(LIB)
 
-bin/stencil_sweep: tools/stencil_sweep.c $(LIB) src/smogcast.h | bin
-	$(CC) $(CFLAGS) -o $@ tools/stencil_sweep.c $(LIB) $(LDLIBS)
+bin/stencil_sweep: tools/stencil_sweep.cpp $(LIB) src/smogcast.hpp | bin
+	$(CXX) $(CXXFLAGS) -o $@ tools/stencil_sweep.cpp $(LIB)
 
 test: bin/test_smogcast
 	./bin/test_smogcast

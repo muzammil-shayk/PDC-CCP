@@ -1,19 +1,19 @@
-Machine state and compiler facts for 04_Baseline_Performance, recorded 2026-12-18 19:10.
-These were recorded during the re-runs of this date (results/layout_L_oneblock.txt,
-results/stencil_sweep_511_513.csv, results/generator_times.txt), not during the 10-run baselines.
+Machine state and compiler facts for 04_Baseline_Performance (C++17 build), recorded 2026-12-21 08:50,
+just before the 10-run baselines of this date (results/timings_S.csv, timings_M.csv, timings_L.csv).
 
-== Power source (pmset -g batt; serial number line removed) ==
+== Power source (pmset -g batt; battery id removed) ==
 Now drawing from 'Battery Power'
- -InternalBattery-0	75%; discharging; 7:51 remaining present: true
+ -InternalBattery-0	85%; discharging; 8:12 remaining present: true
 
 == Load average (uptime) at the start ==
-2.26 1.99 2.06
+1.85 2.49 3.77
 
-== Timer resolution: clock_getres(CLOCK_MONOTONIC) ==
-1000 ns
+== Timer: std::chrono::steady_clock (used by now_seconds()) ==
+steady_clock period: 1/1000000000 s; smallest observed step between two readings: 41 ns
+clock_getres(CLOCK_UPTIME_RAW): 42 ns
 
-== Vectorisation report: cc -O2 -std=c11 -Rpass=loop-vectorize -c src/model.c ==
+== Vectorisation report: c++ -O2 -std=c++17 -Rpass=loop-vectorize -c src/model.cpp (remarks in our file only) ==
 Apple clang version 16.0.0 (clang-1600.0.26.3)
-src/model.c:18:5: remark: vectorized loop (vectorization width: 2, interleaved count: 4) [-Rpass=loop-vectorize]
-src/model.c:24:5: remark: vectorized loop (vectorization width: 2, interleaved count: 2) [-Rpass=loop-vectorize]
-src/model.c:41:9: remark: vectorized loop (vectorization width: 2, interleaved count: 1) [-Rpass=loop-vectorize]
+src/model.cpp:19:5: remark: vectorized loop (vectorization width: 2, interleaved count: 4)
+src/model.cpp:25:5: remark: vectorized loop (vectorization width: 2, interleaved count: 2)
+src/model.cpp:42:9: remark: vectorized loop (vectorization width: 2, interleaved count: 1)

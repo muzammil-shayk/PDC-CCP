@@ -1,0 +1,29 @@
+Same-day comparison of the old C11 build (the C sources as last committed before the port, see the Git history; built with
+cc -O2 -std=c11 -Wall -Wextra -Wpedantic) and the C++17 build in this repository (c++ -O2 -std=c++17 ...).
+Recorded 2026-12-21 09:01, Battery Power, load average at start 4.36 2.57 2.99.
+
+1. Tier M, whole program, runs alternating C / C++ (seconds from summary.txt):
+run,build,load_s,stencil_s,total_s
+1,c,0.514782,0.151617,0.692511
+1,cpp,0.489246,0.146767,0.661015
+2,c,0.490854,0.148729,0.664662
+2,cpp,0.492035,0.148023,0.665148
+3,c,0.487828,0.147560,0.660477
+3,cpp,0.484779,0.146707,0.656592
+4,c,0.483945,0.147170,0.655968
+4,cpp,0.482419,0.147522,0.655042
+5,c,0.487682,0.147524,0.660190
+5,cpp,0.492835,0.147174,0.664995
+tier M hourly_stats.csv: byte-identical between the two builds
+
+2. stencil_sweep, grids as each program allocates them (C: two calloc calls; C++: two std::vector via grid_alloc).
+   Columns: n, ns per cell update, distance in bytes from cur to next
+C   256,0.949,540672
+C++ 256,0.946,540672
+C   511,2.864,4210688
+C++ 511,2.840,4210688
+C   512,2.860,-4210688
+C++ 512,2.862,4210688
+C   513,2.831,4210688
+C++ 513,2.918,4210688
+load average at end 3.81 2.56 2.98
