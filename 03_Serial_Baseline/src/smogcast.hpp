@@ -18,7 +18,7 @@ struct Grid {
     double at(int i, int j) const { return v[(size_t)i * (size_t)(nx + 2) + (size_t)j]; }
 };
 
-int  grid_alloc(Grid &g, int nx, int ny);   // 0 on success, -1 if out of memory; all values 0
+int  grid_alloc(Grid &g, int nx, int ny);   // 0 on success, -1 if out of memory or too big; all values 0
 void grid_fill(Grid &g, double value);      // sets every cell and the halo
 
 // ---- model.cpp ----
@@ -63,6 +63,7 @@ struct Hotspot {
 };
 
 // The k highest cells, highest first. Equal values: lower row first, then lower column.
+// k <= 0 does nothing.
 void top_hotspots(const Grid &c, int k, Hotspot *out);
 
 // Splits the grid into nb x nb rectangular districts: district = nb * band(row) + band(col),
@@ -91,6 +92,8 @@ struct Config {
 
 // Reads `key = value` lines; '#' starts a comment. 0 on success, -1 on error
 // (message printed to stderr). Missing keys keep the defaults above.
+// Size limits (io.cpp): nx, ny <= 4096, hours <= 240, hours * nx * ny <= 150 000 000,
+// top_k <= 1000, so a mistyped size fails at once instead of exhausting memory.
 int load_config(const std::string &path, Config &cfg);
 
 // initial_conditions.csv: header "row,col,pm25_ug_m3", then nx * ny rows in order

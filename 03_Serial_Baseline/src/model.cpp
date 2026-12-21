@@ -1,6 +1,6 @@
 // model.cpp - grid storage, time-step rule, halo fill and the stencil update.
 #include <cmath>
-#include <new>
+#include <exception>
 #include "smogcast.hpp"
 
 int grid_alloc(Grid &g, int nx, int ny)
@@ -8,7 +8,7 @@ int grid_alloc(Grid &g, int nx, int ny)
     g.nx = nx; g.ny = ny;
     try {
         g.v.assign((size_t)(nx + 2) * (size_t)(ny + 2), 0.0);
-    } catch (const std::bad_alloc &) {   // not enough memory for the grid
+    } catch (const std::exception &) {   // not enough memory (bad_alloc) or too big (length_error)
         return -1;
     }
     return 0;

@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
-#include <new>
+#include <exception>
 #include "smogcast.hpp"
 
 // Parses the whole string as a number; returns 0 on success.
@@ -68,6 +68,16 @@ static int set_key(Config &cfg, const std::string &key, const std::string &val)
     return -1;   // unknown key
 }
 
+// Size limits. They stop a mistyped config (say hours = 1000000000) from asking for
+// terabytes: std::vector would fill them with zeros until the system kills the program.
+// The input arrays need 3 x 8 = 24 bytes per cell-hour, so 150 000 000 cell-hours is
+// 3.6 GB. Our largest run, the documented 1024 x 1024 x 48 h, is 50 331 648 cell-hours
+// (1.2 GB): every limit leaves room above the tiers we use (S 64, M 256, L 512, XL 1024).
+static const int  MAX_CELLS_PER_SIDE = 4096;          // nx and ny
+static const int  MAX_HOURS = 240;                    // 10 days
+static const long MAX_CELL_HOURS = 150000000;         // hours * nx * ny
+static const int  MAX_TOP_K = 1000;
+
 int load_config(const std::string &path, Config &cfg)
 {
     cfg = Config();                      // start from the defaults in smogcast.hpp
@@ -92,10 +102,17 @@ int load_config(const std::string &path, Config &cfg)
     }
 
     int nb = cfg.district_blocks;
-    if (cfg.nx < 1 || cfg.ny < 1 || cfg.dx <= 0 || cfg.hours < 1 || cfg.K < 0 ||
-        cfg.lambda < 0 || nb < 1 || nb > 8 || nb > cfg.nx || nb > cfg.ny ||
-        cfg.top_k < 1 || (long)cfg.top_k > (long)cfg.nx * cfg.ny) {
-        std::fprintf(stderr, "%s: a setting is out of range\n", path.c_str());
+    if (cfg.nx < 1 || cfg.ny < 1 || cfg.nx > MAX_CELLS_PER_SIDE || cfg.ny > MAX_CELLS_PER_SIDE ||
+        cfg.hours < 1 || cfg.hours > MAX_HOURS ||
+        // nx, ny and hours are limited above, so this product cannot overflow
+        (size_t)cfg.hours * (size_t)cfg.nx * (size_t)cfg.ny > (size_t)MAX_CELL_HOURS ||
+        cfg.dx <= 0 || cfg.K < 0 || cfg.lambda < 0 ||
+        nb < 1 || nb > 8 || nb > cfg.nx || nb > cfg.ny || cfg.top_k < 1 ||
+        cfg.top_k > MAX_TOP_K || (long)cfg.top_k > (long)cfg.nx * cfg.ny) {
+        std::fprintf(stderr, "%s: a setting is out of range. Limits: nx, ny 1..%d; hours 1..%d; "
+                     "hours * nx * ny at most %ld (24 bytes each); top_k 1..%d and at most "
+                     "nx * ny; district_blocks 1..8 and at most nx, ny; dx > 0; K, lambda >= 0\n",
+                     path.c_str(), MAX_CELLS_PER_SIDE, MAX_HOURS, MAX_CELL_HOURS, MAX_TOP_K);
         return -1;
     }
     cfg.ndist = nb * nb;
@@ -220,7 +237,7 @@ int load_inputs(const Config &cfg, Inputs &in)
         in.emission.resize(nh);
         in.wind_u.resize(nh);
         in.wind_v.resize(nh);
-    } catch (const std::bad_alloc &) {
+    } catch (const std::exception &) {     // bad_alloc, or length_error for an impossible size
         std::fprintf(stderr, "out of memory\n");
         in = Inputs();
         return -1;

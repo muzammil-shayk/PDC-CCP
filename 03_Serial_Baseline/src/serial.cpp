@@ -2,6 +2,7 @@
 // Usage: bin/serial config/tier_S.cfg
 // Outputs in cfg.out_dir: hourly_stats.csv, hotspots.csv, final_field.csv, summary.txt
 #include <cstdio>
+#include <exception>
 #include <string>
 #include <vector>
 #include "smogcast.hpp"
@@ -33,8 +34,15 @@ int main(int argc, char **argv)
 
     // 2. Run the forecast (stencil steps and hourly reductions are timed inside).
     int nd = cfg.ndist + 1;
-    std::vector<DistrictStats> stats((size_t)cfg.hours * (size_t)nd);
-    std::vector<Hotspot> hot((size_t)cfg.hours * (size_t)cfg.top_k);
+    std::vector<DistrictStats> stats;
+    std::vector<Hotspot> hot;
+    try {
+        stats.resize((size_t)cfg.hours * (size_t)nd);
+        hot.resize((size_t)cfg.hours * (size_t)cfg.top_k);
+    } catch (const std::exception &) {   // bad_alloc or length_error
+        std::fprintf(stderr, "out of memory\n");
+        return 1;
+    }
     Grid final;
     double sec[2];
     if (run_forecast(cfg, in, final, stats.data(), hot.data(), sec) != 0) {
@@ -58,13 +66,13 @@ int main(int argc, char **argv)
     double km = cfg.dx / 1000.0;
     for (int h = 0; h < cfg.hours; h++) {
         for (int d = 0; d < nd; d++) {
-            const DistrictStats &s = stats[h * nd + d];
+            const DistrictStats &s = stats[(size_t)(h * nd + d)];
             std::string name = (d < cfg.ndist) ? std::to_string(d) : "all";
             std::fprintf(fs, "%d,%s,%.6f,%.6f,%.6f,%ld,%ld,%ld\n", h + 1, name.c_str(), s.mean,
                          s.max, s.exposure, s.cells, s.above[0], s.above[1]);
         }
         for (int r = 0; r < cfg.top_k; r++) {
-            const Hotspot &p = hot[h * cfg.top_k + r];
+            const Hotspot &p = hot[(size_t)(h * cfg.top_k + r)];
             std::fprintf(fh, "%d,%d,%d,%d,%.3f,%.3f,%.6f\n", h + 1, r + 1, p.i, p.j,
                          (p.j - 0.5) * km, (p.i - 0.5) * km, p.value);
         }

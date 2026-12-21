@@ -30,7 +30,7 @@ Inside `03_Serial_Baseline/`:
 | `dataset/make_dataset.py` | runs that generator for another grid size without editing it |
 | `dataset/SHA256SUMS` | checksums of the tier S and M inputs our results used |
 | `dataset/test_make_dataset.py` | tests of the wrapper (same output as the original script at 64 x 64) |
-| `tests/test_smogcast.cpp` | 294 checks, mostly hand-computed cases |
+| `tests/test_smogcast.cpp` | 316 checks, mostly hand-computed cases |
 | `config/tier_S.cfg`, `tier_M.cfg` | the two Phase 1 tiers; `tier_L.cfg` is used only to test the performance model |
 | `run.sh` | build, test, make the dataset if missing, check its checksums, run S and M, compare with `sample_output/` |
 | `bench.sh`, `sensitivity.sh` | timing runs and assumption-sensitivity runs |
@@ -47,12 +47,14 @@ Requirements: a C++17 compiler (`c++`, `g++` or `clang++`), `make`, a POSIX shel
 ```
 cd 03_Serial_Baseline
 make                                            # builds bin/serial
-make test                                       # runs the tests: expect "294 checks, 0 failures"
+make test                                       # runs the tests: expect "316 checks, 0 failures"
 python3 dataset/make_dataset.py 64 64 data/S    # the instructor's dataset at 64 x 64
 ./bin/serial config/tier_S.cfg                  # runs 48 hours, writes out/S/ and prints a summary
 ```
 
 For tier M use `python3 dataset/make_dataset.py 256 256 data/M` (about 12 s, 127 MB) and `config/tier_M.cfg` (about 0.65 s on an Apple M2).
+
+**Size limits.** The program refuses a configuration with `nx` or `ny` above 4,096, `hours` above 240, `hours * nx * ny` above 150,000,000 cell-hours (the input arrays need 24 bytes per cell-hour, so 3.6 GB) or `top_k` above 1,000, and prints the limits. Without them a mistyped value (say `hours = 1000000000`) would make the program fill terabytes of memory until the system stops it. Every size we use fits with room to spare: the largest, 1,024 x 1,024 cells for 48 hours, is 50,331,648 cell-hours (1.2 GB).
 
 Outputs (in `out/<tier>/`):
 
@@ -102,7 +104,7 @@ Each cell holds a PM2.5 concentration C. Every time step, every cell is updated 
 
 ## 6. Tests
 
-`make test` runs `tests/test_smogcast.cpp` (294 checks); `run.sh` also runs `dataset/test_make_dataset.py` (3 tests). The expected numbers were worked out by hand and are written in the test comments. After the tests passed, each input check and guard was broken on purpose in a scratch copy (30 single changes) to confirm that a test fails; 30 of 30 were caught (`results/mutation_check.txt`). The same file records one known gap: removing only the row half or only the column half of the initial-field order check is not caught, because the test's mis-ordered file breaks both rules (the earlier C tests had the same gap).
+`make test` runs `tests/test_smogcast.cpp` (316 checks); `run.sh` also runs `dataset/test_make_dataset.py` (3 tests). The expected numbers were worked out by hand and are written in the test comments. After the tests passed, each input check and guard was broken on purpose in a scratch copy (43 single changes) to confirm that a test fails; 43 of 43 were caught (`results/mutation_check.txt`). An earlier gap (removing only the row half or only the column half of the initial-field order check was not caught) is closed: two test files now each break only one of the two rules.
 
 | Test | What it proves |
 |---|---|
@@ -119,11 +121,12 @@ Each cell holds a PM2.5 concentration C. Every time step, every cell is updated 
 | stability and non-negativity | 500 steps of a rough field with strong winds stay between 0 and the starting maximum |
 | too large a step is detected | 3 times the allowed dt goes negative, so the previous test can fail |
 | district statistics, exposure, thresholds | hand-computed means, maxima, exposure and strict "above" counts; with 1 person per cell the exposure equals the mean |
-| top-20 hotspots and tie rule | highest first; equal values ordered by row, then column |
+| top-20 hotspots and tie rule | highest first; equal values ordered by row, then column; asking for 0 or fewer does nothing |
 | 3 x 3 district blocks | 64 rows split 22 / 21 / 21; district sizes 484, 462, 441 cells |
 | reading the initial field | the guide's layout with Windows or Unix line ends is read exactly; wrong header, missing, extra, out-of-order or short rows, NaN, negative values and wrong separators are rejected |
 | reading the hourly forcing | emission divided by 3600; every hour and cell lands in the right place; bad order, negative emission, NaN, wind above 30 m/s, impossible temperature or humidity, short, long, missing or extra rows rejected |
 | configuration | keys read, defaults kept; unknown keys, unknown boundary rules and impossible sizes rejected |
+| size limits | sizes S, M, L and 1,024 x 1,024 accepted; each limit accepted at its value and rejected one above (`hours = 1000000000` too); an impossible array size returns an error instead of crashing |
 | loading both files | wind maxima found over all hours and cells (including negative winds); missing files rejected |
 | whole forecast, flat field | with no sources every hourly statistic stays exactly 60 |
 | whole forecast, two hours by hand | a 3-cell row with a wind change at hour 1 matches the fractions worked by hand (mean 2150/27, then 51520/729) |
@@ -136,7 +139,7 @@ The instructor said in class that any AI tool may be used; the course rules ask 
 
 - read the course handouts and the dataset guide, and list the Phase 1 deliverables and marking points;
 - copy the instructor's generator from the dataset guide and write the small wrapper that runs it at other grid sizes;
-- write the serial program, its tests (test first), the Makefile and the scripts (first in C, then ported to C++17 with byte-identical outputs and the same 294 checks);
+- write the serial program, its tests (test first), the Makefile and the scripts (first in C, then ported to C++17 with byte-identical outputs and the same 294 checks; later 22 checks were added for the size limits, the hotspot guard and the order check, now 316);
 - run the builds, tests, timings, profiler, sensitivity runs and the memory-layout experiment reported in the documents;
 - draft the three PDF reports, this README, the contribution-log template and the figures;
 - write private study notes to prepare the group for the viva.

@@ -6,7 +6,8 @@ void district_stats(const Grid &c, const int *district, const double *pop,
                     int ndist, const double thresholds[2], DistrictStats *out)
 {
     // One running total per district, plus one more (index ndist) for the whole domain.
-    std::vector<double> sum(ndist + 1, 0.0), popsum(ndist + 1, 0.0), popc(ndist + 1, 0.0);
+    size_t nd = (size_t)ndist + 1;
+    std::vector<double> sum(nd, 0.0), popsum(nd, 0.0), popc(nd, 0.0);
     for (int d = 0; d <= ndist; d++) {
         out[d] = DistrictStats();      // all zero
         out[d].max = -1e300;
@@ -16,8 +17,8 @@ void district_stats(const Grid &c, const int *district, const double *pop,
         for (int j = 1; j <= c.nx; j++) {
             size_t k = (size_t)(i - 1) * (size_t)c.nx + (size_t)(j - 1);
             double x = c.at(i, j);
-            int ds[2] = {district[k], ndist};      // the cell's district and "whole domain"
-            for (int d : ds) {
+            size_t ds[2] = {(size_t)district[k], (size_t)ndist}; // the cell's district and "whole domain"
+            for (size_t d : ds) {
                 sum[d] += x;
                 popsum[d] += pop[k];
                 popc[d] += pop[k] * x;
@@ -29,7 +30,7 @@ void district_stats(const Grid &c, const int *district, const double *pop,
         }
     }
 
-    for (int d = 0; d <= ndist; d++) {
+    for (size_t d = 0; d < nd; d++) {
         out[d].mean = out[d].cells ? sum[d] / (double)out[d].cells : 0;
         out[d].exposure = popsum[d] > 0 ? popc[d] / popsum[d] : 0;
     }
@@ -37,6 +38,7 @@ void district_stats(const Grid &c, const int *district, const double *pop,
 
 void top_hotspots(const Grid &c, int k, Hotspot *out)
 {
+    if (k <= 0) return;   // nothing to fill (and out[k - 1] below would not exist)
     int n = 0;   // entries filled so far; out[] stays sorted, highest first
     for (int i = 1; i <= c.ny; i++) {
         for (int j = 1; j <= c.nx; j++) {

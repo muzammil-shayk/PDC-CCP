@@ -1,0 +1,17 @@
+Spot check after adding the configuration size limits and 22 test checks (2026-12-21, same Apple M2, on battery).
+Tier M, 5 runs each, alternating the build from before the change (commit 4a3dd8f) and the build after it.
+"time total" from summary.txt:
+before 1 0.678260 s
+after  1 0.646082 s
+before 2 0.646944 s
+after  2 0.648163 s
+before 3 0.645307 s
+after  3 0.647218 s
+before 4 0.646352 s
+after  4 0.647088 s
+before 5 0.647019 s
+after  5 0.647352 s
+Minimum: before 0.645307 s, after 0.646082 s (0.1% apart, within run-to-run noise; the reported minimum is 0.650 s).
+Outputs of the two builds for tier M: final_field.csv, hourly_stats.csv and hotspots.csv byte-identical (cmp).
+run.sh from a clean build: 316 checks, 0 failures; tier S and M outputs identical to sample_output.
+The timings in 04_Baseline_Performance were not redone: the change adds checks to load_config, catch blocks, a k <= 0 guard and casts that change no value.

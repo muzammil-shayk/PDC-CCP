@@ -2,7 +2,7 @@
 
 CC425 Parallel and Distributed Computing, Complex Computing Problem 1. Activities A1.3 (methodology) and A1.4 (characterisation).
 
-Every number in this document comes from a real run of the C++17 program in `03_Serial_Baseline` on the machine below, on 21 December 2026. (The program was first written in C; it was ported to C++17 with byte-identical outputs and the same 294 test checks, and every measurement here was redone with the C++ build.) The raw data are in `03_Serial_Baseline/results/`. Input data come from **the instructor's dataset generator** (guide script unchanged, seed 42) at 64 x 64 (tier S), 256 x 256 (tier M) and, as a model check only, 512 x 512 (tier L). The program has not been checked against an instructor reference output, because none has been supplied.
+Every number in this document comes from a real run of the C++17 program in `03_Serial_Baseline` on the machine below, on 21 December 2026. (The program was first written in C; it was ported to C++17 with byte-identical outputs and the same 294 test checks, and every measurement here was redone with the C++ build. Later the same day size limits for the configuration and 22 more test checks were added; outputs stayed byte-identical and a tier M spot check gave the same timings, `results/limits_spot_check_M.txt`.) The raw data are in `03_Serial_Baseline/results/`. Input data come from **the instructor's dataset generator** (guide script unchanged, seed 42) at 64 x 64 (tier S), 256 x 256 (tier M) and, as a model check only, 512 x 512 (tier L). The program has not been checked against an instructor reference output, because none has been supplied.
 
 ## 1. Platform
 
@@ -61,7 +61,7 @@ Tier S, run by run (seconds, total): 0.0543, 0.0422, 0.0407, 0.0447, 0.0590, 0.0
 
 ![Figure 1. Where the time goes in the fastest run of each tier.](timing.png)
 
-**Correctness of the timed program.** The program passes all 294 checks of `make test` (hand-computed cases, input-checking cases, sanity and stability tests), and `run.sh` reproduces the committed sample outputs byte for byte from a clean build. Tier M result: final field minimum 28.50, maximum 53.80, mean 39.92 µg/m³ (it started at 19.0 to 143.7, mean 37.11).
+**Correctness of the timed program.** The program passes all 316 checks of `make test` (hand-computed cases, input-checking cases, sanity and stability tests), and `run.sh` reproduces the committed sample outputs byte for byte from a clean build. Tier M result: final field minimum 28.50, maximum 53.80, mean 39.92 µg/m³ (it started at 19.0 to 143.7, mean 37.11).
 
 ![Figure 2. Tier M hourly output: district means and district maxima.](hourly_M.png)
 

@@ -401,6 +401,16 @@ static void test_top_hotspots_ties_break_by_row_then_column()
     CHECK(h[2].i == 1 && h[2].j == 2);
 }
 
+static void test_top_hotspots_with_no_slots_does_nothing()
+{
+    // k = 0 or negative: there is nothing to fill, so out (here nullptr) is never touched.
+    Grid c; int district[6]; double pop[6];
+    make_stats_case(c, district, pop);
+    top_hotspots(c, 0, nullptr);
+    top_hotspots(c, -3, nullptr);
+    CHECK(true);   // reached without touching out
+}
+
 static void test_block_districts_small_grid()
 {
     // 3 x 3 grid, 3 x 3 blocks: every cell is its own district, numbered row by row:
@@ -428,7 +438,7 @@ static void test_block_districts_64_grid()
     CHECK(d[63 * 64 + 0] == 6);
     CHECK(d[63 * 64 + 63] == 8);
     int count[9] = {0};
-    for (int k = 0; k < 64 * 64; k++) count[d[k]]++;
+    for (size_t k = 0; k < 64 * 64; k++) count[d[k]]++;
     CHECK(count[0] == 484 && count[4] == 441 && count[2] == 462 && count[8] == 441);
 }
 
@@ -474,6 +484,10 @@ static void test_read_initial_rejects_bad_files()
     CHECK(initial(INIT_HEADER + "0,0,1\r\n0,1,2\r\n1,0,3\r\n", 2, 2, v) == -1);   // row missing
     CHECK(initial(INIT_HEADER + "0,0,1\r\n0,1,2\r\n1,0,3\r\n1,1,4\r\n1,1,4\r\n", 2, 2, v) == -1);
     CHECK(initial(INIT_HEADER + "0,0,1\r\n1,0,2\r\n0,1,3\r\n1,1,4\r\n", 2, 2, v) == -1); // order
+    // Each of the next two files breaks only ONE half of the order rule, so removing
+    // either the row test or the column test from read_initial() makes one of them fail.
+    CHECK(initial(INIT_HEADER + "0,0,1\r\n1,1,2\r\n1,0,3\r\n1,1,4\r\n", 2, 2, v) == -1); // row only
+    CHECK(initial(INIT_HEADER + "0,0,1\r\n0,0,2\r\n1,0,3\r\n1,1,4\r\n", 2, 2, v) == -1); // col only
     CHECK(initial(INIT_HEADER + "0,0,1\r\n0,1,nan\r\n1,0,3\r\n1,1,4\r\n", 2, 2, v) == -1);
     CHECK(initial(INIT_HEADER + "0,0,1\r\n0,1,-2\r\n1,0,3\r\n1,1,4\r\n", 2, 2, v) == -1); // < 0
     CHECK(initial(INIT_HEADER + "0,0,1\r\n0,1,2x\r\n1,0,3\r\n1,1,4\r\n", 2, 2, v) == -1);
@@ -583,6 +597,55 @@ static void test_load_config_rejects_bad_input()
     CHECK(load_config(TMP + "/missing.cfg", cfg) == -1);
 }
 
+static int config_text(const std::string &text)
+{
+    write_file("size.cfg", text);
+    Config cfg;
+    return load_config(TMP + "/size.cfg", cfg);
+}
+
+static void test_load_config_accepts_every_tier_we_use()
+{
+    // S 64, M 256, L 512 and the documented XL 1024, all 48 hours, top_k 20.
+    CHECK(config_text("nx = 64\nny = 64\n") == 0);
+    CHECK(config_text("nx = 256\nny = 256\n") == 0);
+    CHECK(config_text("nx = 512\nny = 512\n") == 0);
+    CHECK(config_text("nx = 1024\nny = 1024\n") == 0);
+}
+
+static void test_load_config_rejects_runs_too_large_for_memory()
+{
+    // Limits: nx, ny <= 4096, hours <= 240, hours * nx * ny <= 150 000 000 cell-hours
+    // (3 input arrays x 8 bytes = 3.6 GB), top_k <= 1000. Each pair: the limit, then one more.
+    CHECK(config_text("hours = 1000000000\n") == -1);
+    CHECK(config_text("hours = 240\n") == 0);
+    CHECK(config_text("hours = 241\n") == -1);
+    CHECK(config_text("nx = 4096\nhours = 1\n") == 0);
+    CHECK(config_text("nx = 4097\nhours = 1\n") == -1);
+    CHECK(config_text("ny = 4096\nhours = 1\n") == 0);
+    CHECK(config_text("ny = 4097\nhours = 1\n") == -1);
+    CHECK(config_text("nx = 100000\nny = 100000\n") == -1);
+    // 2500 * 2500 * 24 = 150 000 000 exactly; 25 hours = 156 250 000.
+    CHECK(config_text("nx = 2500\nny = 2500\nhours = 24\n") == 0);
+    CHECK(config_text("nx = 2500\nny = 2500\nhours = 25\n") == -1);
+    CHECK(config_text("nx = 4096\nny = 4096\nhours = 48\n") == -1);
+    CHECK(config_text("top_k = 1000\n") == 0);
+    CHECK(config_text("top_k = 1001\n") == -1);
+}
+
+static void test_too_large_arrays_return_an_error_not_a_crash()
+{
+    // (2e9 + 2)^2 doubles is more than a std::vector can ever hold: resize() throws
+    // std::length_error (not bad_alloc). Both functions must turn it into -1.
+    Grid g;
+    CHECK(grid_alloc(g, 2000000000, 2000000000) == -1);
+    Config cfg;                     // defaults, then a size load_config would refuse
+    cfg.nx = cfg.ny = 2000000000;
+    cfg.hours = 1;
+    Inputs in;
+    CHECK(load_inputs(cfg, in) == -1);
+}
+
 static void tiny_config(Config &cfg)
 {
     write_file("tiny.cfg", "nx = 2\nny = 1\nhours = 2\ndistrict_blocks = 1\ntop_k = 2\n"
@@ -648,7 +711,7 @@ static void blank_inputs(Inputs &in, int nx, int ny, int hours, const double *st
 
 static void set_u(Inputs &in, int n, int hour, double u)
 {
-    for (int k = 0; k < n; k++) in.wind_u[hour * n + k] = u;
+    for (int k = 0; k < n; k++) in.wind_u[(size_t)(hour * n + k)] = u;
 }
 
 static void test_forecast_of_flat_field_without_sources_stays_flat()
@@ -662,7 +725,7 @@ static void test_forecast_of_flat_field_without_sources_stays_flat()
     for (int k = 0; k < 30; k++) start[k] = 60;
     Inputs in; blank_inputs(in, 6, 5, 3, start);
     set_u(in, 30, 0, 3); set_u(in, 30, 1, -2);
-    for (int k = 0; k < 30; k++) { in.wind_v[k] = -3; in.wind_v[60 + k] = 1; }
+    for (size_t k = 0; k < 30; k++) { in.wind_v[k] = -3; in.wind_v[60 + k] = 1; }
     DistrictStats st[3 * 2]; Hotspot hot[3 * 2]; Grid final; double sec[2];
     bool ok = run_forecast(cfg, in, final, st, hot, sec) == 0;
     CHECK(ok);
@@ -723,7 +786,7 @@ static void test_forecast_uses_each_hours_emission()
     Config cfg; load_config(TMP + "/emis.cfg", cfg);
     double start[3] = {50, 50, 50};
     Inputs in; blank_inputs(in, 3, 1, 2, start);
-    for (int k = 0; k < 3; k++) in.emission[3 + k] = 0.01;
+    for (size_t k = 0; k < 3; k++) in.emission[3 + k] = 0.01;
     DistrictStats st[2 * 2]; Hotspot hot[2]; Grid final; double sec[2];
     bool ok = run_forecast(cfg, in, final, st, hot, sec) == 0;
     CHECK(ok);
@@ -794,13 +857,17 @@ int main()
     test_read_forcing_rejects_bad_files();
     test_load_config_reads_keys_and_keeps_defaults();
     test_load_config_rejects_bad_input();
+    test_load_config_accepts_every_tier_we_use();
+    test_load_config_rejects_runs_too_large_for_memory();
     test_load_inputs_reads_both_files_and_finds_wind_maxima();
     test_load_inputs_rejects_missing_or_bad_files();
+    test_too_large_arrays_return_an_error_not_a_crash();
     test_district_stats_by_hand();
     test_uniform_population_makes_exposure_equal_mean();
     test_exposure_is_zero_when_nobody_lives_there();
     test_top_hotspots_highest_first();
     test_top_hotspots_ties_break_by_row_then_column();
+    test_top_hotspots_with_no_slots_does_nothing();
     test_block_districts_small_grid();
     test_block_districts_64_grid();
     test_steps_per_hour_reproduce_instructor_table();
